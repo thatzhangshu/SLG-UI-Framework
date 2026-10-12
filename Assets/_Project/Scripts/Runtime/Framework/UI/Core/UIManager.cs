@@ -1,468 +1,233 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+using SLG.Framework.UI.Base;
+using SLG.Framework.UI.Configuration;
+using SLG.Framework.UI.Layers;
+using SLG.Framework.UI.Loading;
 
-/// <summary>
-/// UI系统管理器。
-/// 
-/// 负责：
-/// 1. 打开UI
-/// 2. 关闭UI
-/// 3. 管理UI实例
-/// 4. 管理UI层级
-/// </summary>
-/// 
-public class UIManager : MonoBehaviour
+namespace SLG.Framework.UI.Core
 {
-    public static UIManager Instance { get; private set; }
+    using System;
+    using System.Collections.Generic;
+    using System.Diagnostics;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using UnityEngine;
+    using Debug = UnityEngine.Debug;
 
-    /// <summary>
-    /// UI根节点。
-    /// </summary>
-    [SerializeField] private UIRoot uiRoot;
-
-    [Header("Common UI")]
-    [SerializeField] private Toast toastPrefab;
-    [SerializeField] private ConfirmPopup confirmPopupPrefab;
-    private IUIResourceLoader uiResourceLoader;
-
-    /// <summary>
-    /// 当前已打开UI字典。
-    /// Key：UI名称
-    /// Value：UI实例
-    /// </summary>
-    private readonly Dictionary<string, UIBase> openUIs = new();
-    
-    /// <summary>
-    /// 缓存UI字典。
-    /// Key：UI名称
-    /// Value：UI实例
-    /// </summary>
-    private readonly Dictionary<string, UIBase> cacheUIs = new();
-
-    /// <summary>
-    /// pop类弹窗的管理栈
-    /// </summary>
-    private readonly Stack<UIBase> popupStack = new();
-
-    /// <summary>
-    /// panel类界面管理栈
-    /// </summary>
-    private readonly Stack<UIBase> panelStack = new();
-
-    private void Awake()
+    /// <summary>Scene-scoped owner: prefab identity, instance identity and requests are separate.</summary>
+    [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "", sourceAssembly: "SLG.Runtime", sourceClassName: "UIManager")]
+    public class UIManager : MonoBehaviour
     {
-        Init();
-    }
-
-    private void Init()
-    {
-        if (Instance == null)
+        public static UIManager Instance { get; private set; }
+        [SerializeField] private UIRoot uiRoot;
+        [SerializeField, Min(0)] private int maxCachedInstances = 12;
+        private IUIResourceLoader loader;
+        private readonly Dictionary<int, UIBase> instances = new();
+        private readonly Dictionary<int, int> prefabIds = new();
+        private readonly List<UIBase> panels = new(), popups = new(), cache = new();
+        private readonly Dictionary<string, Pending> pending = new();
+        private int session;
+        private bool resetting;
+        public int InstanceCount => instances.Count;
+        public int CacheCount => cache.Count;
+        public int PendingCount => pending.Count;
+        public int OpenCount => InstanceCount - CacheCount;
+        public double LastOpenMilliseconds { get; private set; }
+        public UIBase TopPopup => popups.Count == 0 ? null : popups[popups.Count - 1];
+        private sealed class Pending
         {
+            public object Data;
+            public CancellationTokenSource Cancellation = new();
+            public Task<UIBase> Task;
+            public string Error;
+        }
+        private void Awake()
+        {
+            if (Instance && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            loader = new ResourcesUIResourceLoader();
         }
-        else
+        public void Configure(UIRoot root, IUIResourceLoader resourceLoader)
         {
-            Destroy(gameObject);
+            if (instances.Count != 0 || pending.Count != 0) throw new InvalidOperationException("Configure only an idle manager.");
+            uiRoot = root;
+            loader = resourceLoader ?? new ResourcesUIResourceLoader();
         }
-
-        UIConfigManager.Initialize();
-
-        uiResourceLoader = new ResourcesUIResourceLoader();
-    }
-    /// <summary>
-    /// 打开UI。
-    /// </summary>
-    public T OpenUI<T>(T uiPrefab, object data) where T : UIBase
-    {
-        if (uiPrefab == null)
+        public void SetResourceLoader(IUIResourceLoader resourceLoader)
         {
-            Debug.LogError("OpenUI 失败：uiPrefab 为空");
-            return null;
+            if (pending.Count != 0) throw new InvalidOperationException("Cancel pending requests before replacing the loader.");
+            loader = resourceLoader ?? throw new ArgumentNullException(nameof(resourceLoader));
         }
-
-        string uiName = uiPrefab.name;
-
-        // 打开的单例直接返回
-        if (uiPrefab.IsSingleton && openUIs.TryGetValue(uiName, out UIBase openedUI))
+        public T OpenUI<T>(T prefab, object data = null) where T : UIBase
         {
-            if (openedUI.IsAnimating)
+            if (!prefab || resetting) return null;
+            Transform parent = uiRoot ? uiRoot.GetLayerRoot(prefab.uiLayer) : null;
+            if (!parent) { Debug.LogError("[UI] Missing layer/root: " + prefab.uiLayer); return null; }
+            if (prefab.uiType == UIType.Popup && !uiRoot.PopupMask)
+            { Debug.LogError("[UI] PopupMask is required."); return null; }
+            var watch = Stopwatch.StartNew();
+            int key = prefab.GetInstanceID();
+            T ui = null;
+            foreach (var pair in instances)
             {
-                return openedUI as T;
+                if (prefabIds[pair.Key] == key && pair.Value && !pair.Value.IsDisposed &&
+                    (prefab.IsSingleton || pair.Value.State == UIState.Closed))
+                { ui = pair.Value as T; break; }
             }
-
-            openedUI.OnOpen(data);
-
-            if (openedUI.uiType == UIType.Popup)
+            if (!ui)
             {
-                BringPopupToTop(openedUI);
+                ui = Instantiate(prefab, parent, false);
+                int id = ui.GetInstanceID();
+                instances.Add(id, ui);
+                prefabIds.Add(id, key);
+                ui.Disposed += Forget;
             }
-
-            if (openedUI.uiType == UIType.Panel)
+            cache.Remove(ui);
+            if (ui.uiType == UIType.Panel) { panels.Remove(ui); panels.Add(ui); }
+            if (ui.uiType == UIType.Popup) { popups.Remove(ui); popups.Add(ui); }
+            ui.transform.SetAsLastSibling();
+            ui.Open(data, RefreshPresentation);
+            RefreshPresentation();
+            LastOpenMilliseconds = watch.Elapsed.TotalMilliseconds;
+            return ui;
+        }
+        public T OpenUI<T>(string key, object data = null) where T : UIBase
+        {
+            var config = UIRegistry.GetConfig(key);
+            return config == null ? null : OpenUI(loader.LoadUI<T>(config.PrefabPath), data);
+        }
+        /// <summary>Same key/type shares one intent; latest data wins. Cancellation cancels the shared intent.</summary>
+        public async Task<UIOpenResult<T>> OpenUIAsync<T>(string key, object data = null,
+            CancellationToken cancellation = default) where T : UIBase
+        {
+            if (cancellation.IsCancellationRequested || resetting) return UIOpenResult<T>.Cancelled();
+            var config = UIRegistry.GetConfig(key);
+            if (config == null) return UIOpenResult<T>.Failed("Unknown UI key: " + key);
+            string requestKey = typeof(T).FullName + ":" + key;
+            if (!pending.TryGetValue(requestKey, out Pending request) || request.Cancellation.IsCancellationRequested)
             {
-                PushPanel(openedUI);
+                request = new Pending { Data = data };
+                pending[requestKey] = request;
+                request.Task = CompleteOpen<T>(requestKey, config.PrefabPath, request, session);
             }
-
-            return openedUI as T;
-        }
-
-        // 缓存的直接打开
-        if (uiPrefab.ShouldCache && cacheUIs.TryGetValue(uiName, out UIBase cachedUI))
-        {
-            if (cachedUI.IsAnimating)
+            else request.Data = data;
+            using (cancellation.Register(() => request.Cancellation.Cancel()))
             {
-                return cachedUI as T;
-            }
-
-            cachedUI.gameObject.SetActive(true);
-
-            cachedUI.OnOpen(data);
-
-            openUIs[uiName] = cachedUI;
-
-            if (cachedUI.uiType == UIType.Popup)
-            {
-                PushPopup(cachedUI);
-            }
-
-            if (cachedUI.uiType == UIType.Panel)
-            {
-                PushPanel(cachedUI);
-            }
-
-            cachedUI.PlayOpenAnimation();
-
-            return cachedUI as T;
-        }
-
-        // 实例化 UI
-        T uiInstance = Instantiate(uiPrefab);
-
-        Transform parent = uiRoot.GetLayerRoot(uiInstance.uiLayer);
-        uiInstance.transform.SetParent(parent, false);
-
-        uiInstance.OnOpen(data);
-
-        openUIs[uiName] = uiInstance;
-
-        if (uiInstance.ShouldCache)
-        {
-            cacheUIs[uiName] = uiInstance;
-        }
-
-        if (uiInstance.uiType == UIType.Popup)
-        {
-            PushPopup(uiInstance);
-        }
-
-        if (uiInstance.uiType == UIType.Panel)
-        {
-            PushPanel(uiInstance);
-        }
-        
-        uiInstance.PlayOpenAnimation();
-
-        return uiInstance;
-    }
-
-    public T OpenUI<T>(T uiPrefab) where T : UIBase
-    {
-        return OpenUI(uiPrefab, null);
-    }
-
-    /// <summary>
-    /// 通过 UIName 打开 UI。
-    /// </summary>
-    public T OpenUI<T>(string uiName) where T : UIBase
-    {
-        UIConfigItem config = UIConfigManager.GetConfig(uiName);
-
-        if (config == null)
-        {
-            return null;
-        }
-
-        if (uiResourceLoader == null)
-        {
-            uiResourceLoader = new ResourcesUIResourceLoader();
-        }
-
-        T uiPrefab = uiResourceLoader.LoadUI<T>(config.PrefabPath);
-
-        if (uiPrefab == null)
-        {
-            return null;
-        }
-
-        return OpenUI(uiPrefab);
-    }
-    
-    /// <summary>
-    /// 关闭UI。
-    /// </summary>
-    public void CloseUI(UIBase ui)
-    {
-        if (ui == null)
-        {
-            return;
-        }
-
-        if (ui.IsAnimating)
-        {
-            return;
-        }
-
-        ui.PlayCloseAnimation(() =>
-        {
-            CloseUIImmediately(ui);
-        });
-    }
-
-    private void CloseUIImmediately(UIBase ui)
-    {
-        if (ui == null)
-        {
-            return;
-        }
-
-        string uiName = ui.name.Replace("(Clone)", "");
-
-        ui.OnClose();
-
-        if (ui.uiType == UIType.Popup)
-        {
-            RemovePopup(ui);
-        }
-
-        if (ui.uiType == UIType.Panel)
-        {
-            RemovePanel(ui);
-        }
-
-        openUIs.Remove(uiName);
-
-        if (ui.ShouldCache)
-        {
-            ui.gameObject.SetActive(false);
-
-            if (cacheUIs.ContainsKey(uiName))
-            {
-                cacheUIs[uiName] = ui;
-            }
-            else
-            {
-                cacheUIs.Add(uiName, ui);
+                UIBase result = await request.Task;
+                if (request.Error != null) return UIOpenResult<T>.Failed(request.Error);
+                return result ? UIOpenResult<T>.Success((T)result) : UIOpenResult<T>.Cancelled();
             }
         }
-        else
+        private async Task<UIBase> CompleteOpen<T>(string key, string path, Pending request, int generation) where T : UIBase
         {
+            await Task.Yield();
+            try
+            {
+                T prefab = await loader.LoadUIAsync<T>(path, request.Cancellation.Token);
+                if (!this || resetting || generation != session || request.Cancellation.IsCancellationRequested) return null;
+                if (!prefab) throw new InvalidOperationException("Prefab/component missing: " + path);
+                T ui = OpenUI(prefab, request.Data);
+                if (!ui) throw new InvalidOperationException("UI could not open: " + path);
+                return ui;
+            }
+            catch (OperationCanceledException) { return null; }
+            catch (Exception e)
+            {
+                // A stale failed request must not surface errors in the next session.
+                if (this && generation == session && !request.Cancellation.IsCancellationRequested)
+                    request.Error = e.Message;
+                return null;
+            }
+            finally
+            {
+                if (pending.TryGetValue(key, out var current) && ReferenceEquals(current, request)) pending.Remove(key);
+            }
+        }
+        public void CancelOpen<T>(string key) where T : UIBase
+        {
+            string id = typeof(T).FullName + ":" + key;
+            if (pending.TryGetValue(id, out var request))
+            { pending.Remove(id); request.Cancellation.Cancel(); }
+        }
+        public void CloseUI(UIBase ui)
+        {
+            if (!ui || !instances.ContainsKey(ui.GetInstanceID())) return;
+            ui.Close(() =>
+            {
+                panels.Remove(ui); popups.Remove(ui);
+                if (ui.ShouldCache) { cache.Remove(ui); cache.Add(ui); TrimCache(); }
+                else ReleaseUI(ui);
+                RefreshPresentation();
+            });
+        }
+        public void ReleaseUI(UIBase ui)
+        {
+            if (!ui) return;
             ui.Dispose();
-            Destroy(ui.gameObject);
+            if (ui) Destroy(ui.gameObject);
         }
-    }
-
-    /// <summary>
-    /// 打开popup类弹窗 并且压入栈内
-    /// </summary>
-    public void PushPopup(UIBase popup)
-    {
-        if (!popup)
+        private void Forget(UIBase ui)
         {
-            return;
+            int id = ui.GetInstanceID();
+            instances.Remove(id); prefabIds.Remove(id);
+            panels.Remove(ui); popups.Remove(ui); cache.Remove(ui);
+            ui.Disposed -= Forget;
+            if (!resetting) RefreshPresentation();
         }
-        RemovePopupWithoutMaskRefresh(popup);
-
-        popupStack.Push(popup);
-
-        uiRoot.PopupMask.Show(popup);
-
-        // 确保 Popup 显示在 Mask 上方。
-        popup.transform.SetAsLastSibling();
-
-    }
-
-    /// <summary>
-    /// 打开panel类界面 并且压入栈内
-    /// </summary>
-    public void PushPanel(UIBase panel)
-    {
-        if (!panel)
+        public void TrimCache() { while (cache.Count > maxCachedInstances) ReleaseUI(cache[0]); }
+        public void Back()
         {
-            return;
-        }
-        if (panelStack.Contains(panel))
-        {
-            return;
-        }
-
-        panelStack.Push(panel);
-
-        Debug.Log(panel.name);
-
-        panel.transform.SetAsLastSibling();
-    }
-
-    /// <summary>
-    /// 从 Popup 栈中移除指定 Popup。
-    /// </summary>
-    private void RemovePopup(UIBase popup)
-    {
-        if (popup == null)
-        {
-            return;
-        }
-
-        // Stack 不支持直接移除中间元素，所以这里重建一次。
-        Stack<UIBase> tempStack = new Stack<UIBase>();
-
-        while (popupStack.Count > 0)
-        {
-            UIBase top = popupStack.Pop();
-
-            if (top != popup)
+            if (pending.Count > 0)
             {
-                tempStack.Push(top);
+                foreach (var request in pending.Values) request.Cancellation.Cancel();
+                pending.Clear();
+                return;
+            }
+            if (TopPopup) CloseUI(TopPopup);
+            else if (panels.Count > 0) CloseUI(panels[panels.Count - 1]);
+        }
+        private void RefreshPresentation()
+        {
+            if (!uiRoot) return;
+            UIBase top = TopPopup;
+            UIBase topPanel = panels.Count == 0 ? null : panels[panels.Count - 1];
+            foreach (UIBase ui in instances.Values)
+            {
+                if (!ui || !ui.IsOpen) continue;
+                bool hiddenPanel = ui.uiType == UIType.Panel && ui != topPanel;
+                ui.SetPresentation(top ? ui == top : !hiddenPanel, hiddenPanel);
+            }
+            if (uiRoot.PopupMask)
+            {
+                if (top)
+                {
+                    top.transform.SetAsLastSibling();
+                    uiRoot.PopupMask.transform.SetSiblingIndex(top.transform.GetSiblingIndex());
+                    top.transform.SetAsLastSibling();
+                    uiRoot.PopupMask.Show(top);
+                }
+                else uiRoot.PopupMask.Hide();
             }
         }
-
-        while (tempStack.Count > 0)
+        public void ResetSession()
         {
-            popupStack.Push(tempStack.Pop());
+            resetting = true; session++;
+            foreach (Pending p in pending.Values) p.Cancellation.Cancel();
+            pending.Clear();
+            foreach (UIBase ui in new List<UIBase>(instances.Values)) ReleaseUI(ui);
+            instances.Clear(); prefabIds.Clear(); panels.Clear(); popups.Clear(); cache.Clear();
+            resetting = false;
+            RefreshPresentation();
         }
-
-        if (popupStack.Count > 0)
+        public void DebugPrint()
         {
-            UIBase topPopup = popupStack.Peek();
-            uiRoot.PopupMask.Show(topPopup);
-            topPopup.transform.SetAsLastSibling();
+            Debug.Log($"[UI] Open={OpenCount} Cached={CacheCount} Pending={PendingCount} OpenCPU={LastOpenMilliseconds:F2}ms");
+            foreach (var pair in instances) Debug.Log($"[UI] {pair.Key} {pair.Value.name} {pair.Value.State}");
         }
-        else
+        private void OnDestroy()
         {
-            uiRoot.PopupMask.Hide();
+            if (Instance != this) return;
+            ResetSession();
+            Instance = null;
         }
-    }
-
-    /// <summary>
-    /// 从 Panel 栈中移除指定页面。
-    /// </summary>
-    private void RemovePanel(UIBase panel)
-    {
-        if (panel == null)
-        {
-            return;
-        }
-
-        Stack<UIBase> tempStack = new Stack<UIBase>();
-
-        while (panelStack.Count > 0)
-        {
-            UIBase top = panelStack.Pop();
-
-            if (top != panel)
-            {
-                tempStack.Push(top);
-            }
-        }
-
-        while (tempStack.Count > 0)
-        {
-            panelStack.Push(tempStack.Pop());
-        }
-    }
-
-    /// <summary>
-    /// 返回上一层 Panel。
-    /// 第一版逻辑：关闭当前栈顶 Panel。
-    /// </summary>
-    public void Back()
-    {
-        if (panelStack.Count == 0)
-        {
-            Debug.Log("当前没有可返回的 Panel");
-            return;
-        }
-
-        UIBase topPanel = panelStack.Peek();
-
-        CloseUI(topPanel);
-    }
-
-    /// <summary>
-    /// 将已打开的 Popup 提到最上层 不入栈
-    /// </summary>
-    private void BringPopupToTop(UIBase popup)
-    {
-        if (popup == null)
-        {
-            return;
-        }
-        RemovePopupWithoutMaskRefresh(popup);
-
-        popupStack.Push(popup);
-        uiRoot.PopupMask.Show(popup);
-        popup.transform.SetAsLastSibling();
-    }
-
-    private void RemovePopupWithoutMaskRefresh(UIBase popup)
-    {
-        Stack<UIBase> tempStack = new Stack<UIBase>();
-
-        while (popupStack.Count > 0)
-        {
-            UIBase top = popupStack.Pop();
-
-            if (top != popup)
-            {
-                tempStack.Push(top);
-            }
-        }
-
-        while (tempStack.Count > 0)
-        {
-            popupStack.Push(tempStack.Pop());
-        }
-    }
-
-    public void ShowToast(string message, float duration = 1.5f)
-    {
-        if (toastPrefab == null)
-        {
-            Debug.LogError("ShowToast 失败：toastPrefab 为空");
-            return;
-        }
-
-        OpenUI(toastPrefab, new ToastData(message, duration));
-    }
-
-    public void ShowConfirm(ConfirmPopupData data)
-    {
-        if (confirmPopupPrefab == null)
-        {
-            Debug.LogError("ShowConfirm 失败：confirmPopupPrefab 为空");
-            return;
-        }
-
-        OpenUI(confirmPopupPrefab, data);
-    }
-
-    public void ShowConfirm(
-        string title,
-        string content,
-        Action onConfirm = null,
-        Action onCancel = null,
-        string confirmText = "确认",
-        string cancelText = "取消")
-    {
-        ConfirmPopupData data = new ConfirmPopupData(
-            title,
-            content,
-            onConfirm,
-            onCancel,
-            confirmText,
-            cancelText
-        );
-
-        ShowConfirm(data);
     }
 }

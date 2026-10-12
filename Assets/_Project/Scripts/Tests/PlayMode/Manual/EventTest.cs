@@ -1,47 +1,53 @@
-using UnityEngine;
+using SLG.Framework.Events;
+using SLG.Game.Shared.Events;
 
-/// <summary>
-/// EventManager 测试脚本。
-/// 测试完成后可以删除。
-/// </summary>
-public class EventTest : MonoBehaviour
+namespace SLG.Tests.PlayMode.Manual
 {
-    private void OnEnable()
+    using UnityEngine;
+
+    /// <summary>
+    /// EventManager 测试脚本。
+    /// 测试完成后可以删除。
+    /// </summary>
+    public class EventTest : MonoBehaviour
     {
-        EventManager.AddListener(GameEvent.MailListChanged, OnMailListChanged);
+        private void OnEnable()
+        {
+            EventManager.AddListener(GameEvents.MailListChanged, OnMailListChanged);
 
-        EventManager.AddListener<int>(
-            GameEvent.MailUnreadCountChanged,
-            OnMailUnreadCountChanged
-        );
-    }
+            EventManager.AddListener<int>(
+                GameEvents.MailUnreadCountChanged,
+                OnMailUnreadCountChanged
+            );
+        }
 
-    private void Start()
-    {
-        EventManager.Dispatch(GameEvent.MailListChanged);
+        private void Start()
+        {
+            EventManager.Dispatch(GameEvents.MailListChanged);
 
-        EventManager.Dispatch(GameEvent.MailUnreadCountChanged, 3);
+            EventManager.Dispatch(GameEvents.MailUnreadCountChanged, 3);
 
-        EventManager.DebugPrint();
-    }
+            EventManager.DebugPrint();
+        }
 
-    private void OnDisable()
-    {
-        EventManager.RemoveListener(GameEvent.MailListChanged, OnMailListChanged);
+        private void OnDisable()
+        {
+            EventManager.RemoveListener(GameEvents.MailListChanged, OnMailListChanged);
 
-        EventManager.RemoveListener<int>(
-            GameEvent.MailUnreadCountChanged,
-            OnMailUnreadCountChanged
-        );
-    }
+            EventManager.RemoveListener<int>(
+                GameEvents.MailUnreadCountChanged,
+                OnMailUnreadCountChanged
+            );
+        }
 
-    private void OnMailListChanged()
-    {
-        Debug.Log("[EventTest] MailListChanged received.");
-    }
+        private void OnMailListChanged()
+        {
+            Debug.Log("[EventTest] MailListChanged received.");
+        }
 
-    private void OnMailUnreadCountChanged(int count)
-    {
-        Debug.Log($"[EventTest] MailUnreadCountChanged received. Count = {count}");
+        private void OnMailUnreadCountChanged(int count)
+        {
+            Debug.Log($"[EventTest] MailUnreadCountChanged received. Count = {count}");
+        }
     }
 }

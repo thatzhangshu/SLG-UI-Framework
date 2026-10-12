@@ -1,0 +1,6 @@
+{
+  "name": "SLG.Tests.PlayMode",
+  "rootNamespace": "SLG.Tests.PlayMode",
+  "references": ["SLG.Game", "SLG.Framework", "Unity.TextMeshPro", "Unity.ugui"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

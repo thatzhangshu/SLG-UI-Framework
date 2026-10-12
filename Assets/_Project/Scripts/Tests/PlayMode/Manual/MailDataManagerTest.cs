@@ -1,81 +1,88 @@
-using UnityEngine;
+using SLG.Framework.Events;
+using SLG.Game.Features.Mail.Services;
+using SLG.Game.Shared.Events;
 
-/// <summary>
-/// MailDataManager 测试脚本。
-/// Day 1 测试完成后可以删除或禁用。
-/// </summary>
-public class MailDataManagerTest : MonoBehaviour
+namespace SLG.Tests.PlayMode.Manual
 {
-    private void OnEnable()
+    using UnityEngine;
+
+    /// <summary>
+    /// MailDataManager 测试脚本。
+    /// Day 1 测试完成后可以删除或禁用。
+    /// </summary>
+    public class MailDataManagerTest : MonoBehaviour
     {
-        EventManager.AddListener(GameEvent.MailListChanged, OnMailListChanged);
+        private void OnEnable()
+        {
+            EventManager.AddListener(GameEvents.MailListChanged, OnMailListChanged);
 
-        EventManager.AddListener<int>(
-            GameEvent.MailUnreadCountChanged,
-            OnMailUnreadCountChanged
-        );
+            EventManager.AddListener<int>(
+                GameEvents.MailUnreadCountChanged,
+                OnMailUnreadCountChanged
+            );
 
-        EventManager.AddListener<int>(
-            GameEvent.MailRead,
-            OnMailRead
-        );
+            EventManager.AddListener<int>(
+                GameEvents.MailRead,
+                OnMailRead
+            );
 
-        EventManager.AddListener<int>(
-            GameEvent.MailDeleted,
-            OnMailDeleted
-        );
-    }
+            EventManager.AddListener<int>(
+                GameEvents.MailDeleted,
+                OnMailDeleted
+            );
+        }
 
-    private void Start()
-    {
-        Debug.Log("[MailDataManagerTest] Start Test");
+        private void Start()
+        {
+            Debug.Log("[MailDataManagerTest] Start Test");
 
-        MailDataManager.DebugPrint();
+            MailDataManager.DebugPrint();
 
-        MailDataManager.MarkMailRead(1001);
+            MailDataManager.MarkMailRead(1001);
 
-        MailDataManager.DeleteMail(1002);
+            MailDataManager.DeleteMail(1002);
 
-        MailDataManager.DebugPrint();
-    }
+            MailDataManager.DebugPrint();
+        }
 
-    private void OnDisable()
-    {
-        EventManager.RemoveListener(GameEvent.MailListChanged, OnMailListChanged);
+        private void OnDisable()
+        {
+            EventManager.RemoveListener(GameEvents.MailListChanged, OnMailListChanged);
 
-        EventManager.RemoveListener<int>(
-            GameEvent.MailUnreadCountChanged,
-            OnMailUnreadCountChanged
-        );
+            EventManager.RemoveListener<int>(
+                GameEvents.MailUnreadCountChanged,
+                OnMailUnreadCountChanged
+            );
 
-        EventManager.RemoveListener<int>(
-            GameEvent.MailRead,
-            OnMailRead
-        );
+            EventManager.RemoveListener<int>(
+                GameEvents.MailRead,
+                OnMailRead
+            );
 
-        EventManager.RemoveListener<int>(
-            GameEvent.MailDeleted,
-            OnMailDeleted
-        );
-    }
+            EventManager.RemoveListener<int>(
+                GameEvents.MailDeleted,
+                OnMailDeleted
+            );
+        }
 
-    private void OnMailListChanged()
-    {
-        Debug.Log("[MailDataManagerTest] Event Received: MailListChanged");
-    }
+        private void OnMailListChanged()
+        {
+            Debug.Log("[MailDataManagerTest] Event Received: MailListChanged");
+        }
 
-    private void OnMailUnreadCountChanged(int unreadCount)
-    {
-        Debug.Log($"[MailDataManagerTest] Event Received: MailUnreadCountChanged = {unreadCount}");
-    }
+        private void OnMailUnreadCountChanged(int unreadCount)
+        {
+            Debug.Log($"[MailDataManagerTest] Event Received: MailUnreadCountChanged = {unreadCount}");
+        }
 
-    private void OnMailRead(int mailId)
-    {
-        Debug.Log($"[MailDataManagerTest] Event Received: MailRead. MailId = {mailId}");
-    }
+        private void OnMailRead(int mailId)
+        {
+            Debug.Log($"[MailDataManagerTest] Event Received: MailRead. MailId = {mailId}");
+        }
 
-    private void OnMailDeleted(int mailId)
-    {
-        Debug.Log($"[MailDataManagerTest] Event Received: MailDeleted. MailId = {mailId}");
+        private void OnMailDeleted(int mailId)
+        {
+            Debug.Log($"[MailDataManagerTest] Event Received: MailDeleted. MailId = {mailId}");
+        }
     }
 }

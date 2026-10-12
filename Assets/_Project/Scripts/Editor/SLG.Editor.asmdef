@@ -1,0 +1,7 @@
+{
+  "name": "SLG.Editor",
+  "rootNamespace": "SLG.Editor",
+  "references": ["SLG.Game", "SLG.Framework", "Unity.TextMeshPro", "Unity.ugui"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

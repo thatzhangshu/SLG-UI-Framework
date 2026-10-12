@@ -1,0 +1,6 @@
+{
+  "name": "SLG.Framework",
+  "rootNamespace": "SLG.Framework",
+  "references": ["Unity.TextMeshPro", "Unity.ugui"],
+  "autoReferenced": true
+}

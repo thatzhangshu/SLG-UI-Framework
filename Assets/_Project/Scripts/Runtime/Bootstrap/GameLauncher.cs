@@ -1,65 +1,56 @@
-using UnityEngine;
+using SLG.Framework.Events;
+using SLG.Framework.RedPoints;
+using SLG.Framework.UI.Core;
+using SLG.Game.Configuration;
+using SLG.Game.Configuration.RedPoints;
+using SLG.Game.Configuration.UI;
+using SLG.Game.Features.Mail.Services;
+using SLG.Game.Integration.RedPoints;
+using SLG.Game.Main.UI;
 
-/// <summary>
-/// 游戏启动入口。
-/// 负责初始化全局系统，并打开初始 UI。
-/// </summary>
-public class GameLauncher : MonoBehaviour
+namespace SLG.Bootstrap
 {
-    [Header("Initial UI")]
-    [SerializeField] private MainHUD mainHUDPrefab;
+    using UnityEngine;
 
-    private void Awake()
+    /// <summary>Owns the local demo session. A/B are local fixtures, not real authentication.</summary>
+    [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "", sourceAssembly: "SLG.Runtime", sourceClassName: "GameLauncher")]
+    public class GameLauncher : MonoBehaviour
     {
-        InitCoreSystems();
-    }
-
-    private void Start()
-    {
-        EnterGame();
-    }
-
-    private void InitCoreSystems()
-    {
-        ConfigManager.LoadAll();
-
-        RedPointManager.Initialize();
-
-        RedPointController.Initialize();
-
-        MailDataManager.InitMockData();
-        
-        RedPointController.RefreshAll();
-
-        Debug.Log("[GameLauncher] Core systems initialized.");
-    }
-
-    private void EnterGame()
-    {
-        InitMockRedPointData();
-
-        if (UIManager.Instance != null && mainHUDPrefab != null)
+        [SerializeField] private MainHUD mainHUDPrefab;
+        [SerializeField, Range(0, 10000)] private int initialMailCount = 100;
+        private static GameLauncher owner;
+        private void Awake()
         {
-            UIManager.Instance.OpenUI(mainHUDPrefab);
+            if (owner && owner != this) { Destroy(gameObject); return; }
+            owner = this;
+            GameUIRegistration.RegisterAll();
+            ConfigManager.LoadAll();
         }
-    }
-
-    private void InitMockRedPointData()
-    {
-        RedPointManager.SetCount(RedPointKey.MailUnread, 3);
-
-        RedPointManager.SetActive(RedPointKey.HeroNewHero, true);
-
-        RedPointManager.SetActive(RedPointKey.ActivityLoginReward, true);
-        RedPointManager.SetActive(RedPointKey.ActivityDailyTask, true);
-
-        RedPointManager.SetActive(RedPointKey.ChatUnread, false);
-    }
-
-    private void InitRedPointState()
-    {
-        // RedPointManager.SetRedPoint(RedPointKey.Mail, true);
-        // RedPointManager.SetRedPoint(RedPointKey.Hero, true);
-        // RedPointManager.SetRedPoint(RedPointKey.Activity, true);
+        private void Start() { SwitchSession("A", initialMailCount); }
+        public void SwitchSession(string account, int count)
+        {
+            if (UIManager.Instance) UIManager.Instance.ResetSession();
+            MailRedPointBinding.Shutdown();
+            MailDataManager.Shutdown();
+            EventManager.ClearAll();
+            RedPointManager.Shutdown();
+            RedPointManager.Initialize();
+            GameRedPointRegistration.RegisterAll();
+            MailRedPointBinding.Initialize();
+            MailDataManager.Reset(account, count);
+            if (UIManager.Instance && mainHUDPrefab) UIManager.Instance.OpenUI(mainHUDPrefab);
+        }
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Escape) && UIManager.Instance) UIManager.Instance.Back();
+        }
+        private void OnDestroy()
+        {
+            if (owner != this) return;
+            owner = null;
+            if (UIManager.Instance) UIManager.Instance.ResetSession();
+            MailRedPointBinding.Shutdown(); MailDataManager.Shutdown();
+            EventManager.ClearAll(); RedPointManager.Shutdown();
+        }
     }
 }

@@ -1,5 +1,13 @@
 # 🎮 SLG UI Framework Demo
 
+## 当前可运行版本
+
+已实现生命周期/异步会话边界、邮件虚拟列表与增量刷新、工程诊断和自动化回归，并以 Prefab 完成原型界面统一。请先阅读 [本轮开发与验收](Docs/Testing/DevelopmentReport.md)，其中区分已实现能力、验证结果与待完成的 Android 真机验收。
+
+启动场景：`Assets/_Project/Scenes/Main/Demo_Main.unity`。下文 World UI 等内容是长期规划，不代表本轮已经实现。
+
+2026-10-12 结构迁移验收：Unity 编译通过、20/20 PlayMode 测试通过、Android ARM64 / IL2CPP 开发包构建成功。真机验收仍未完成。
+
 > 基于 Unity 的企业级 SLG UI 架构与 World UI 管理 Demo
 
 ---
@@ -112,30 +120,42 @@
 
 ---
 
-# 🏗️ 项目架构（规划中）
+# 🏗️ 当前项目结构
 
 ```plaintext
-Assets
-├── Scripts
-│   ├── Framework
-│   │   ├── UI
-│   │   ├── WorldUI
-│   │   ├── Event
-│   │   ├── Pool
-│   │   └── Manager
-│   │
-│   ├── Gameplay
-│   └── Demo
-│
-├── Prefabs
-│   ├── UI
-│   └── WorldUI
-│
-├── Art
-├── Materials
-├── Animations
-└── Scenes
-````
+Assets/
+├── _Project/
+│   ├── Scripts/
+│   │   ├── Runtime/
+│   │   │   ├── Bootstrap/        # 启动与会话编排
+│   │   │   ├── Framework/        # SLG.Framework：可复用机制
+│   │   │   ├── Game/             # SLG.Game：具体游戏规则与界面
+│   │   │   │   ├── Main/
+│   │   │   │   ├── Features/     # Mail、Hero、Chat、Activity
+│   │   │   │   ├── Shared/       # 项目内共享对话框、事件、文案等
+│   │   │   │   ├── Configuration/
+│   │   │   │   └── Integration/  # 邮件数据与红点系统的绑定
+│   │   │   └── Diagnostics/      # 开发诊断与保留的演示样例
+│   │   ├── Editor/              # SLG.Editor：Build、Tools
+│   │   └── Tests/PlayMode/       # SLG.Tests.PlayMode
+│   ├── Prefabs/                 # UI/Main、UI/Shared、UI/Features；Development
+│   ├── Resources/               # 当前按路径加载的 UI 和 Configs
+│   ├── Art/                     # 实际 UI 字体及浅层美术分类
+│   ├── Audio/                   # 预留
+│   ├── Cinematics/              # 预留
+│   ├── Data/                    # 预留导入后配置、ScriptableObject
+│   ├── Scenes/
+│   └── Settings/                # 渲染及项目资产设置
+├── ThirdParty/TextMesh Pro/     # 保留供应商内部结构
+└── Plugins/                    # 预留原生插件与 SDK
+Docs/                           # Architecture、Testing、Planning
+SourceData/                     # 预留配置源表，不随客户端打包
+ArtSources/                     # 预留 PSD、Blender 等创作源文件
+Tools/                          # 预留不依赖 Unity Editor 的工具
+BuildPipeline/                  # 预留 CI、发布与构建编排
+```
+
+依赖方向为 `SLG.Game → SLG.Framework`；Editor 和 Tests 可以依赖二者，运行时不依赖 Editor/Tests。详细归档规则、Resources 约束和命名见 [目录与依赖约定](Docs/Architecture/ProjectStructure.md)。空目录用 `.gitkeep` 保留，不代表对应系统已经实现。
 
 ---
 
