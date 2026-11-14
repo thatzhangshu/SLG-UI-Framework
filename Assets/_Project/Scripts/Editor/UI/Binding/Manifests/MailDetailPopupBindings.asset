@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 247e4b2461d14d3eaf4ca224a7a4b82d, type: 3}
+  m_Name: MailDetailPopupBindings
+  m_EditorClassIdentifier: 
+  prefab: {fileID: 1907684940689794420, guid: 29f2c931327d2cb4380ad2785327671f, type: 3}
+  script: {fileID: 11500000, guid: ec13a18ba7afb704fbe20e8686c5107e, type: 3}
+  entries:
+  - id: 7d70a0c7910e4bc8971a7b4cb3a4d2ff
+    fieldName: txtTitle
+    target: {fileID: 7424417980803124862, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: d00343e64f5149d7b9adfe66184a63e5
+    fieldName: txtSender
+    target: {fileID: 8309272951163536693, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: 2aa6d7e576a24e1dbd5bbbd58e100746
+    fieldName: txtTime
+    target: {fileID: 1198768537462526809, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: d763c4e5511c4fd497784ac6525cb1a7
+    fieldName: txtContent
+    target: {fileID: 5326227588773970457, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: 7de681404f384c688cce34eaecf06238
+    fieldName: rewardNode
+    target: {fileID: 4442083385672286142, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: UnityEngine.GameObject, UnityEngine.CoreModule
+  - id: 66ba6fb264be47eeb3aeecf3937a64d0
+    fieldName: btnClose
+    target: {fileID: 1435315405741971456, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+  - id: 63fadf6c91ab4cfebb5227b36d82eba5
+    fieldName: btnDelete
+    target: {fileID: 7181395200739336625, guid: 29f2c931327d2cb4380ad2785327671f,
+      type: 3}
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+  - id: 30b95680ba5644cbae67bd7b6ad3236d
+    fieldName: btnReceiveReward
+    target: {fileID: 410144086097016771, guid: 29f2c931327d2cb4380ad2785327671f, type: 3}
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+  lastBindings:
+  - id: 7d70a0c7910e4bc8971a7b4cb3a4d2ff
+    fieldName: txtTitle
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 29f2c931327d2cb4380ad2785327671f:7424417980803124862
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Txt_Title[0] / TextMeshProUGUI
+  - id: d00343e64f5149d7b9adfe66184a63e5
+    fieldName: txtSender
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 29f2c931327d2cb4380ad2785327671f:8309272951163536693
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Txt_Sender[1] / TextMeshProUGUI
+  - id: 2aa6d7e576a24e1dbd5bbbd58e100746
+    fieldName: txtTime
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 29f2c931327d2cb4380ad2785327671f:1198768537462526809
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Txt_Time[2] / TextMeshProUGUI
+  - id: d763c4e5511c4fd497784ac6525cb1a7
+    fieldName: txtContent
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 29f2c931327d2cb4380ad2785327671f:5326227588773970457
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Txt_Content[3] / TextMeshProUGUI
+  - id: 7de681404f384c688cce34eaecf06238
+    fieldName: rewardNode
+    typeName: UnityEngine.GameObject, UnityEngine.CoreModule
+    targetId: 29f2c931327d2cb4380ad2785327671f:4442083385672286142
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/RewardNode[7] / GameObject
+  - id: 66ba6fb264be47eeb3aeecf3937a64d0
+    fieldName: btnClose
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+    targetId: 29f2c931327d2cb4380ad2785327671f:1435315405741971456
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Btn_Close[6] / Button
+  - id: 63fadf6c91ab4cfebb5227b36d82eba5
+    fieldName: btnDelete
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+    targetId: 29f2c931327d2cb4380ad2785327671f:7181395200739336625
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Btn_Delete[5] / Button
+  - id: 30b95680ba5644cbae67bd7b6ad3236d
+    fieldName: btnReceiveReward
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+    targetId: 29f2c931327d2cb4380ad2785327671f:410144086097016771
+    targetPath: MailDetailPopup[0]/WindowRoot[0]/Btn_ReceiveReward[4] / Button

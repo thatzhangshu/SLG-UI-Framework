@@ -756,23 +756,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da6166da2e09765459293b2e5d1bf126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  uiType: 1
-  uiLayer: 2
   openAnimationDuration: 0.15
   closeAnimationDuration: 0.12
   useScaleAnimation: 1
   blockRaycastsWhenVisible: 1
   interactableWhenVisible: 1
-  IsSingleton: 1
-  ShouldCache: 1
-  CanCloseByMask: 0
   NeedPlayOpenAnimation: 1
   btnBack: {fileID: 3642161782610576597}
   heroScrollRect: {fileID: 5039199912279736028}
   heroContentRoot: {fileID: 8340277022926849488}
   heroCardItemPrefab: {fileID: 3804703564121229054, guid: 375fc0af39dadc7459ee34ad455c7f14,
-    type: 3}
-  heroDetailPanelPrefab: {fileID: 6310305296617357790, guid: 52496dcdf375f2e4c9ef68368bf513b7,
     type: 3}
 --- !u!223 &2551307811826975191
 Canvas:

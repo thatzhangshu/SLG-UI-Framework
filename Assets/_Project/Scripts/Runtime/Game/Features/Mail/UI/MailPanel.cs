@@ -47,20 +47,19 @@ namespace SLG.Game.Features.Mail.UI
         public bool Virtualized => virtualized;
         private float Stride => rowHeight + rowSpacing;
 
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
             click = OnClickMail;
             if (btnBack) btnBack.onClick.AddListener(Back);
             if (!mailScrollRect) mailScrollRect = GetComponentInChildren<ScrollRect>(true);
             pool = new UIItemPool<MailItem>(mailItemPrefab, mailContentRoot, 64);
         }
-        public override void OnOpen()
+        protected override void OnEnter(object data)
         {
-            base.OnOpen();
+            openLifetime?.Dispose();
+            openLifetime = new System.Threading.CancellationTokenSource();
             if (!subscribed)
             {
-                openLifetime = new System.Threading.CancellationTokenSource();
                 MailDataManager.Changed += Changed;
                 mailScrollRect.onValueChanged.AddListener(Scrolled);
                 subscribed = true;
@@ -68,26 +67,16 @@ namespace SLG.Game.Features.Mail.UI
             structural = dirty = true;
             Refresh();
         }
-        public override void OnClose()
+        protected override void OnClosed()
         {
             Unsubscribe(); ReleaseVisible();
-            base.OnClose();
         }
         protected override void OnClosing() { openLifetime?.Cancel(); }
-        public override void OnRefresh(object data)
-        {
-            if (openLifetime == null || openLifetime.IsCancellationRequested)
-            {
-                openLifetime?.Dispose();
-                openLifetime = new System.Threading.CancellationTokenSource();
-            }
-        }
         protected override void OnDispose()
         {
             Unsubscribe();
             if (btnBack) btnBack.onClick.RemoveListener(Back);
             pool?.Clear(); pool = null; visible.Clear();
-            base.OnDispose();
         }
         private void Unsubscribe()
         {

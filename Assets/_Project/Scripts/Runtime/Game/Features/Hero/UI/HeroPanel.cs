@@ -22,15 +22,11 @@ namespace SLG.Game.Features.Hero.UI
         [SerializeField] private Transform heroContentRoot;
         [SerializeField] private HeroCardItem heroCardItemPrefab;
 
-        [Header("Popup Prefabs")]
-        [SerializeField] private HeroDetailPanel heroDetailPanelPrefab;
 
         private readonly List<HeroData> heroDataList = new List<HeroData>();
         private readonly List<HeroCardItem> heroCardItemList = new List<HeroCardItem>();
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            Debug.Log("HeroPanel OnInit");
-            base.OnInit();
             BindButtons();
             GenerateMockData();
             RefreshHeroList();
@@ -54,7 +50,6 @@ namespace SLG.Game.Features.Hero.UI
             heroDataList.Add(new HeroData(1003, 16, 6400));
             heroDataList.Add(new HeroData(1004, 26, 10400));
             heroDataList.Add(new HeroData(1005, 14, 5100));
-
         }
 
         /// <summary>
@@ -118,12 +113,11 @@ namespace SLG.Game.Features.Hero.UI
         private void OnClickHeroItem(HeroData data)
         {
             // Debug.Log($"点击武将：{data.heroId} - {data.heroName}");
-            UIManager.Instance.OpenUI(heroDetailPanelPrefab, data);
+            UIManager.Instance.OpenUI<HeroDetailPanel>(SLG.Game.Configuration.UI.UIKeys.HeroDetailPanel, data);
         }
         protected override void OnDispose()
         {
             if (btnBack) btnBack.onClick.RemoveListener(OnClickBack);
-            base.OnDispose();
         }
     }
 }

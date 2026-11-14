@@ -746,16 +746,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5addc9ecc6404849ab82410e4e1419a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  uiType: 1
-  uiLayer: 2
   openAnimationDuration: 0.15
   closeAnimationDuration: 0.12
   useScaleAnimation: 1
   blockRaycastsWhenVisible: 1
   interactableWhenVisible: 1
-  IsSingleton: 1
-  ShouldCache: 1
-  CanCloseByMask: 1
   NeedPlayOpenAnimation: 1
   btnBack: {fileID: 5215049786767547728}
   btnSend: {fileID: 3088407361582861059}

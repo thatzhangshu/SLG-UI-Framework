@@ -62,16 +62,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b26742cfd9a71f4e88d4815d308725f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  uiType: 3
-  uiLayer: 4
   openAnimationDuration: 0.15
   closeAnimationDuration: 0.12
   useScaleAnimation: 1
   blockRaycastsWhenVisible: 0
   interactableWhenVisible: 0
-  IsSingleton: 1
-  ShouldCache: 1
-  CanCloseByMask: 0
   NeedPlayOpenAnimation: 1
   txtMessage: {fileID: 9093064673570817140}
   defaultDuration: 1.5

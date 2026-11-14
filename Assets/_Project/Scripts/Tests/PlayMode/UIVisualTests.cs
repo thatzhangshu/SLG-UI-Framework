@@ -71,15 +71,11 @@ namespace SLG.Tests.PlayMode
             yield return new WaitForSecondsRealtime(.3f);
             Capture("hud");
     #if UNITY_EDITOR
-            foreach(var path in new[] {
-                "Assets/_Project/Prefabs/UI/Features/Hero/Views/HeroPanel.prefab",
-                "Assets/_Project/Prefabs/UI/Features/Chat/Views/ChatPanel.prefab",
-                "Assets/_Project/Prefabs/UI/Features/Activity/Views/ActivityPanel.prefab" })
+            foreach(var key in new[] { UIKeys.HeroPanel, UIKeys.ChatPanel, UIKeys.ActivityPanel })
             {
-                var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<UIBase>();
-                var ui=UIManager.Instance.OpenUI(prefab);
+                var ui=UIManager.Instance.OpenUI<UIBase>(key);
                 yield return new WaitForSecondsRealtime(.3f);
-                Capture(prefab.name);
+                Capture(key);
                 UIManager.Instance.ReleaseUI(ui);
                 yield return null;
             }

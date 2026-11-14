@@ -1113,16 +1113,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5de751e7481440a45bf0bd2d06792356, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  uiType: 1
-  uiLayer: 2
   openAnimationDuration: 0.15
   closeAnimationDuration: 0.12
   useScaleAnimation: 1
   blockRaycastsWhenVisible: 1
   interactableWhenVisible: 1
-  IsSingleton: 1
-  ShouldCache: 1
-  CanCloseByMask: 0
   NeedPlayOpenAnimation: 1
   mailContentRoot: {fileID: 2152446881846481159}
   mailItemPrefab: {fileID: 7133942224481989093, guid: 8a93cbefc05a0204d962c60bfbbfb1f5,

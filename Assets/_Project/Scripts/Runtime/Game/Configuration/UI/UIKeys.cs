@@ -11,6 +11,7 @@ namespace SLG.Game.Configuration.UI
 
         public const string MailPanel = "MailPanel";
         public const string HeroPanel = "HeroPanel";
+        public const string HeroDetailPanel = "HeroDetailPanel";
         public const string ChatPanel = "ChatPanel";
         public const string ActivityPanel = "ActivityPanel";
 

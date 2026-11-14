@@ -10,7 +10,7 @@ namespace SLG.Framework.UI.Loading
     /// 路径示例：
     /// Assets/_Project/Resources/UI/Features/Mail/Views/MailPanel.prefab
     /// 加载路径：
-    /// Panel/MailPanel
+    /// UI/Features/Mail/Views/MailPanel
     /// </summary>
 
     public class ResourcesUIResourceLoader : IUIResourceLoader

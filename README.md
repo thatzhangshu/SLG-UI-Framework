@@ -6,6 +6,8 @@
 
 启动场景：`Assets/_Project/Scenes/Main/Demo_Main.unity`。下文 World UI 等内容是长期规划，不代表本轮已经实现。
 
+A1 已接入统一 UI Catalog：主配置为 `Assets/_Project/Data/UI/UICatalog.asset`，由 GameLauncher 绑定；页面统一通过 UI Key 打开，实例/缓存/遮罩/返回策略集中配置。新增页面流程见 [目录与依赖约定](Docs/Architecture/ProjectStructure.md)。本机 21 项 EditMode 与 24 项 PlayMode 测试通过，Android ARM64 / IL2CPP 开发包构建成功，尚未进行真机验收。
+
 2026-10-12 结构迁移验收：Unity 编译通过、20/20 PlayMode 测试通过、Android ARM64 / IL2CPP 开发包构建成功。真机验收仍未完成。
 
 > 基于 Unity 的企业级 SLG UI 架构与 World UI 管理 Demo

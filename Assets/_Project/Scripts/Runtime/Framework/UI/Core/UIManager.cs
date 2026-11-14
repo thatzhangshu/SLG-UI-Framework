@@ -57,57 +57,74 @@ namespace SLG.Framework.UI.Core
             if (pending.Count != 0) throw new InvalidOperationException("Cancel pending requests before replacing the loader.");
             loader = resourceLoader ?? throw new ArgumentNullException(nameof(resourceLoader));
         }
-        public T OpenUI<T>(T prefab, object data = null) where T : UIBase
+        private T OpenResolved<T>(UIDefinition definition, UIBase prefab, object data) where T : UIBase
         {
-            if (!prefab || resetting) return null;
-            Transform parent = uiRoot ? uiRoot.GetLayerRoot(prefab.uiLayer) : null;
-            if (!parent) { Debug.LogError("[UI] Missing layer/root: " + prefab.uiLayer); return null; }
-            if (prefab.uiType == UIType.Popup && !uiRoot.PopupMask)
-            { Debug.LogError("[UI] PopupMask is required."); return null; }
+            if (resetting) return null;
+            definition.ValidatePrefab(prefab);
+            if (!(prefab is T)) throw new InvalidOperationException($"[UI] Key='{definition.Key}': expected {typeof(T).Name}, got {prefab.GetType().Name}.");
+            Transform parent = null;
+            if (uiRoot) uiRoot.TryGetLayerRoot(definition.Layer, out parent);
+            if (!parent) throw new InvalidOperationException($"[UI] Key='{definition.Key}': missing layer/root {definition.Layer}.");
+            if (definition.Type == UIType.Popup && !uiRoot.PopupMask)
+                throw new InvalidOperationException($"[UI] Key='{definition.Key}': PopupMask is required.");
             var watch = Stopwatch.StartNew();
             int key = prefab.GetInstanceID();
             T ui = null;
             foreach (var pair in instances)
             {
+                if (prefabIds[pair.Key] == key && pair.Value && !ReferenceEquals(pair.Value.Definition, definition))
+                    throw new InvalidOperationException($"[UI] Key='{definition.Key}': prefab already belongs to another definition. Reset the session before replacing the catalog.");
                 if (prefabIds[pair.Key] == key && pair.Value && !pair.Value.IsDisposed &&
-                    (prefab.IsSingleton || pair.Value.State == UIState.Closed))
+                    (definition.InstancePolicy == UIInstancePolicy.Single || pair.Value.State == UIState.Closed))
                 { ui = pair.Value as T; break; }
             }
             if (!ui)
             {
-                ui = Instantiate(prefab, parent, false);
+                ui = (T)Instantiate(prefab, parent, false);
+                ui.ApplyDefinition(definition);
                 int id = ui.GetInstanceID();
                 instances.Add(id, ui);
                 prefabIds.Add(id, key);
                 ui.Disposed += Forget;
             }
             cache.Remove(ui);
-            if (ui.uiType == UIType.Panel) { panels.Remove(ui); panels.Add(ui); }
-            if (ui.uiType == UIType.Popup) { popups.Remove(ui); popups.Add(ui); }
+            if (ui.Type == UIType.Panel) { panels.Remove(ui); panels.Add(ui); }
+            if (ui.Type == UIType.Popup) { popups.Remove(ui); popups.Add(ui); }
             ui.transform.SetAsLastSibling();
-            ui.Open(data, RefreshPresentation);
+            try
+            {
+                ui.Open(data, RefreshPresentation);
+            }
+            catch
+            {
+                // A partially initialized or refreshed view cannot safely return to the cache.
+                ReleaseUI(ui);
+                throw;
+            }
             RefreshPresentation();
             LastOpenMilliseconds = watch.Elapsed.TotalMilliseconds;
             return ui;
         }
         public T OpenUI<T>(string key, object data = null) where T : UIBase
         {
-            var config = UIRegistry.GetConfig(key);
-            return config == null ? null : OpenUI(loader.LoadUI<T>(config.PrefabPath), data);
+            var definition = UIRegistry.GetRequired(key);
+            var prefab = definition.Source == UIResourceSource.DirectPrefab ? definition.Prefab : loader.LoadUI<UIBase>(definition.ResourcePath);
+            return OpenResolved<T>(definition, prefab, data);
         }
         /// <summary>Same key/type shares one intent; latest data wins. Cancellation cancels the shared intent.</summary>
         public async Task<UIOpenResult<T>> OpenUIAsync<T>(string key, object data = null,
             CancellationToken cancellation = default) where T : UIBase
         {
             if (cancellation.IsCancellationRequested || resetting) return UIOpenResult<T>.Cancelled();
-            var config = UIRegistry.GetConfig(key);
-            if (config == null) return UIOpenResult<T>.Failed("Unknown UI key: " + key);
+            UIDefinition definition;
+            try { definition = UIRegistry.GetRequired(key); }
+            catch (Exception e) { return UIOpenResult<T>.Failed(e.Message); }
             string requestKey = typeof(T).FullName + ":" + key;
             if (!pending.TryGetValue(requestKey, out Pending request) || request.Cancellation.IsCancellationRequested)
             {
                 request = new Pending { Data = data };
                 pending[requestKey] = request;
-                request.Task = CompleteOpen<T>(requestKey, config.PrefabPath, request, session);
+                request.Task = CompleteOpen<T>(requestKey, definition, request, session);
             }
             else request.Data = data;
             using (cancellation.Register(() => request.Cancellation.Cancel()))
@@ -117,16 +134,16 @@ namespace SLG.Framework.UI.Core
                 return result ? UIOpenResult<T>.Success((T)result) : UIOpenResult<T>.Cancelled();
             }
         }
-        private async Task<UIBase> CompleteOpen<T>(string key, string path, Pending request, int generation) where T : UIBase
+        private async Task<UIBase> CompleteOpen<T>(string key, UIDefinition definition, Pending request, int generation) where T : UIBase
         {
             await Task.Yield();
             try
             {
-                T prefab = await loader.LoadUIAsync<T>(path, request.Cancellation.Token);
+                UIBase prefab = definition.Source == UIResourceSource.DirectPrefab ? definition.Prefab :
+                    await loader.LoadUIAsync<UIBase>(definition.ResourcePath, request.Cancellation.Token);
                 if (!this || resetting || generation != session || request.Cancellation.IsCancellationRequested) return null;
-                if (!prefab) throw new InvalidOperationException("Prefab/component missing: " + path);
-                T ui = OpenUI(prefab, request.Data);
-                if (!ui) throw new InvalidOperationException("UI could not open: " + path);
+                T ui = OpenResolved<T>(definition, prefab, request.Data);
+                if (!ui) throw new InvalidOperationException("UI could not open: " + definition.Key);
                 return ui;
             }
             catch (OperationCanceledException) { return null; }
@@ -162,8 +179,8 @@ namespace SLG.Framework.UI.Core
         public void ReleaseUI(UIBase ui)
         {
             if (!ui) return;
-            ui.Dispose();
-            if (ui) Destroy(ui.gameObject);
+            try { ui.Dispose(); }
+            finally { if (ui) Destroy(ui.gameObject); }
         }
         private void Forget(UIBase ui)
         {
@@ -182,8 +199,8 @@ namespace SLG.Framework.UI.Core
                 pending.Clear();
                 return;
             }
-            if (TopPopup) CloseUI(TopPopup);
-            else if (panels.Count > 0) CloseUI(panels[panels.Count - 1]);
+            UIBase top = TopPopup ? TopPopup : panels.Count > 0 ? panels[panels.Count - 1] : null;
+            if (top && top.CanCloseByBack) CloseUI(top);
         }
         private void RefreshPresentation()
         {
@@ -193,7 +210,7 @@ namespace SLG.Framework.UI.Core
             foreach (UIBase ui in instances.Values)
             {
                 if (!ui || !ui.IsOpen) continue;
-                bool hiddenPanel = ui.uiType == UIType.Panel && ui != topPanel;
+                bool hiddenPanel = ui.Type == UIType.Panel && ui != topPanel;
                 ui.SetPresentation(top ? ui == top : !hiddenPanel, hiddenPanel);
             }
             if (uiRoot.PopupMask)

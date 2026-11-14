@@ -36,10 +36,8 @@ namespace SLG.Game.Features.Activity.UI
 
         private float remainSeconds = 3600f;
 
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
-
             BindButtons();
             GenerateMockData();
             RefreshView();
@@ -47,7 +45,7 @@ namespace SLG.Game.Features.Activity.UI
 
         private void Update()
         {
-            if (!IsVisible)
+            if (!IsOpen)
             {
                 return;
             }
@@ -174,8 +172,6 @@ namespace SLG.Game.Features.Activity.UI
             {
                 btnBack.onClick.RemoveListener(OnClickBack);
             }
-
-            base.OnDispose();
         }
     }
 }

@@ -707,16 +707,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7496198af28857e4eae6e4d6000aa078, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  uiType: 2
-  uiLayer: 3
   openAnimationDuration: 0.15
   closeAnimationDuration: 0.12
   useScaleAnimation: 1
   blockRaycastsWhenVisible: 1
   interactableWhenVisible: 1
-  IsSingleton: 1
-  ShouldCache: 1
-  CanCloseByMask: 1
   NeedPlayOpenAnimation: 1
   txtTitle: {fileID: 6569689306042180177}
   txtContent: {fileID: 2351079374766265990}

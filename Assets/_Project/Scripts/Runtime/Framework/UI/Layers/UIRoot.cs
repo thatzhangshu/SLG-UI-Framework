@@ -36,13 +36,18 @@ namespace SLG.Framework.UI.Layers
 
         public Transform GetLayerRoot(UILayer layer)
         {
-            if (layerRoots.Count == 0) InitLayerRoots();
-            if (layerRoots.TryGetValue(layer, out Transform root))
+            if (TryGetLayerRoot(layer, out Transform root))
             {
                 return root;
             }
             Debug.LogError($"Layer root {layer} not found");
             return null;
+        }
+
+        public bool TryGetLayerRoot(UILayer layer, out Transform root)
+        {
+            if (layerRoots.Count == 0) InitLayerRoots();
+            return layerRoots.TryGetValue(layer, out root) && root;
         }
 
         private void InitLayerRoots()

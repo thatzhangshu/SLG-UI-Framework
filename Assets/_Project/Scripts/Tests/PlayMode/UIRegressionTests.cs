@@ -4,6 +4,7 @@ using SLG.Framework.Events;
 using SLG.Framework.RedPoints;
 using SLG.Framework.UI.Base;
 using SLG.Framework.UI.Core;
+using SLG.Framework.UI.Configuration;
 using SLG.Framework.UI.Layers;
 using SLG.Framework.UI.Loading;
 using SLG.Game.Configuration.UI;
@@ -36,6 +37,219 @@ namespace SLG.Tests.PlayMode
     public class UIRegressionTests
     {
         private UIManager Manager => UIManager.Instance;
+        [UnityTest]
+        public IEnumerator GeneratedMailItemBindingsSurvivePoolReuseWithoutDuplicateClicks()
+        {
+            #if UNITY_EDITOR
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/UI/Features/Mail/Items/MailItem.prefab").GetComponent<MailItem>();
+            var parent = new GameObject("BindingPoolTest", typeof(RectTransform));
+            var pool = new SLG.Framework.UI.Pooling.UIItemPool<MailItem>(prefab, parent.transform);
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            T Field<T>(MailItem item, string name) => (T)typeof(MailItem).GetField(name, flags).GetValue(item);
+            int firstClicks = 0;
+            int laterClicks = 0;
+            try
+            {
+                var item = pool.Get();
+                var first = new MailData(90001, "First", "Content", "Sender", "12:00", false, true);
+                item.SetData(first, data => { Assert.AreSame(first, data); firstClicks++; });
+                Assert.AreEqual(first.Title, Field<TMPro.TMP_Text>(item, "txtTitle").text);
+                Assert.AreEqual(first.Sender, Field<TMPro.TMP_Text>(item, "txtSender").text);
+                Assert.AreEqual(first.TimeText, Field<TMPro.TMP_Text>(item, "txtTime").text);
+                Assert.IsTrue(Field<GameObject>(item, "unreadNode").activeSelf);
+                Assert.IsTrue(Field<GameObject>(item, "rewardNode").activeSelf);
+                Field<Button>(item, "btnClick").onClick.Invoke();
+                pool.Release(item);
+                Assert.AreEqual("", Field<TMPro.TMP_Text>(item, "txtTitle").text);
+                Field<Button>(item, "btnClick").onClick.Invoke();
+                Assert.AreEqual(1, firstClicks, "回收后不应保留业务回调");
+                for (int i = 0; i < 20; i++)
+                {
+                    var reused = pool.Get();
+                    Assert.AreSame(item, reused);
+                    var next = new MailData(90002 + i, "Next " + i, "", "Next sender", "13:00", true, false);
+                    reused.SetData(next, data => { Assert.AreSame(next, data); laterClicks++; });
+                    Assert.AreEqual(next.Title, Field<TMPro.TMP_Text>(reused, "txtTitle").text);
+                    Assert.IsFalse(Field<GameObject>(reused, "unreadNode").activeSelf);
+                    Assert.IsFalse(Field<GameObject>(reused, "rewardNode").activeSelf);
+                    Field<Button>(reused, "btnClick").onClick.Invoke();
+                    pool.Release(reused);
+                }
+                Assert.AreEqual(1, firstClicks);
+                Assert.AreEqual(20, laterClicks);
+                Assert.AreEqual(1, pool.TotalCount);
+            }
+            finally { pool.Clear(); UnityEngine.Object.Destroy(parent); }
+            #endif
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator GeneratedMailBindingsDisplayClaimRewardAndClose()
+        {
+            var mail = MailDataManager.GetAt(1);
+            Assert.IsTrue(mail.HasReward);
+            var detail = Manager.OpenUI<MailDetailPopup>(UIKeys.MailDetailPopup, mail.MailId);
+            yield return new WaitForSecondsRealtime(.2f);
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var title = (TMPro.TMP_Text)typeof(MailDetailPopup).GetField("txtTitle", flags).GetValue(detail);
+            Assert.AreEqual(mail.Title, title.text);
+            var claim = (Button)typeof(MailDetailPopup).GetField("btnReceiveReward", flags).GetValue(detail);
+            claim.onClick.Invoke();
+            Assert.IsFalse(mail.HasReward);
+            Assert.IsFalse(claim.gameObject.activeSelf);
+            var close = (Button)typeof(MailDetailPopup).GetField("btnClose", flags).GetValue(detail);
+            close.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.AreEqual(UIState.Closed, detail.State);
+            Assert.IsNull(Manager.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator LifecycleSeparatesRefreshInterruptedCloseCacheAndDestroy()
+        {
+            const string key = "test.lifecycle";
+            var template = new GameObject("lifecycle", typeof(RectTransform), typeof(LifecycleProbe));
+            try
+            {
+                var prefab = template.GetComponent<LifecycleProbe>();
+                UIRegistry.Initialize(new[] { new UIDefinition(key, UIResourceSource.DirectPrefab, prefab, null, UIType.Panel, UILayer.Panel) });
+                var view = Manager.OpenUI<LifecycleProbe>(key, "first");
+                Manager.OpenUI<LifecycleProbe>(key, "during-opening");
+                Manager.CloseUI(view);
+                Manager.CloseUI(view);
+                Manager.OpenUI<LifecycleProbe>(key, "interrupted");
+                yield return new WaitForSecondsRealtime(.35f);
+                Assert.AreEqual(UIState.Opened, view.State);
+                Assert.AreEqual(0, Manager.CacheCount);
+                Manager.OpenUI<LifecycleProbe>(key, "while-open");
+                Assert.AreEqual(UIState.Opened, view.State);
+                view.NeedPlayOpenAnimation = false;
+                Manager.CloseUI(view);
+                Assert.AreEqual(1, Manager.CacheCount);
+                Assert.AreSame(view, Manager.OpenUI<LifecycleProbe>(key, "cached"));
+                view.ClosedAction = () => Manager.OpenUI<LifecycleProbe>(key, "inside-closed");
+                Manager.CloseUI(view);
+                Assert.AreEqual(0, Manager.CacheCount);
+                Assert.IsTrue(view.gameObject.activeSelf);
+                var calls = view.Calls;
+                UnityEngine.Object.Destroy(view.gameObject);
+                yield return null;
+                CollectionAssert.AreEqual(new[] {
+                    "create:" + key, "enter:first", "refresh:during-opening", "closing",
+                    "enter:interrupted", "refresh:while-open", "closing", "closed",
+                    "enter:cached", "closing", "closed", "enter:inside-closed", "dispose"
+                }, calls);
+                int before = Manager.InstanceCount;
+                Action reject = () => throw new InvalidOperationException("enter failed");
+                Assert.Throws<InvalidOperationException>(() => Manager.OpenUI<LifecycleProbe>(key, reject));
+                Assert.AreEqual(before, Manager.InstanceCount);
+                Assert.AreEqual(0, Manager.CacheCount);
+            }
+            finally { UnityEngine.Object.Destroy(template); }
+        }
+
+        [UnityTest]
+        public IEnumerator InvalidMailCanCloseItselfDuringEnter()
+        {
+            var view = Manager.OpenUI<MailDetailPopup>(UIKeys.MailDetailPopup, -1);
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.AreEqual(UIState.Closed, view.State);
+            Assert.IsFalse(view.gameObject.activeSelf);
+            Assert.IsNull(Manager.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator ReopeningMailAcceptsNewDetailAndIgnoresOldCompletion()
+        {
+            var view = Manager.OpenUI<MailPanel>(UIKeys.MailPanel);
+            yield return null;
+            var loader = new ControlledLoader();
+            Manager.SetResourceLoader(loader);
+            var item = view.GetComponentInChildren<MailItem>().GetComponentInChildren<Button>();
+            item.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Manager.CloseUI(view);
+            Assert.AreSame(view, Manager.OpenUI<MailPanel>(UIKeys.MailPanel));
+            view.GetComponentInChildren<MailItem>().GetComponentInChildren<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(2, loader.Requests.Count);
+            var prefab = Resources.Load<GameObject>(UIRegistry.GetRequired(UIKeys.MailDetailPopup).ResourcePath).GetComponent<MailDetailPopup>();
+            loader.Requests[0].SetResult(prefab);
+            yield return null;
+            yield return null;
+            Assert.IsNull(Manager.TopPopup);
+            Assert.AreEqual(1, Manager.PendingCount);
+            loader.Requests[1].SetResult(prefab);
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.IsInstanceOf<MailDetailPopup>(Manager.TopPopup);
+            Assert.AreEqual(1, MailDataManager.ListenerCount);
+            Assert.AreEqual(UIState.Opened, view.State);
+        }
+
+        [UnityTest]
+        public IEnumerator DirectSourceSupportsAsyncAndReusesSyncInstance()
+        {
+            Manager.SetResourceLoader(new ControlledLoader());
+            var sync = Manager.OpenUI<ConfirmPopup>(UIKeys.ConfirmPopup, new ConfirmPopupData("Title", "Body"));
+            var request = Manager.OpenUIAsync<ConfirmPopup>(UIKeys.ConfirmPopup, new ConfirmPopupData("Updated", "Body"));
+            yield return new WaitUntil(() => request.IsCompleted);
+            Assert.AreEqual(UIOpenStatus.Success, request.Result.Status);
+            Assert.AreSame(sync, request.Result.UI);
+            Assert.AreSame(UIRegistry.GetRequired(UIKeys.ConfirmPopup), sync.Definition);
+        }
+
+        [UnityTest]
+        public IEnumerator InvalidRequestsDoNotCreateInstancesOrPendingEntries()
+        {
+            int before = Manager.InstanceCount;
+            Assert.Throws<KeyNotFoundException>(() => Manager.OpenUI<UIBase>("missing"));
+            Assert.Throws<InvalidOperationException>(() => Manager.OpenUI<MailPanel>(UIKeys.ConfirmPopup));
+            var unknown = Manager.OpenUIAsync<UIBase>("missing");
+            var wrongType = Manager.OpenUIAsync<MailPanel>(UIKeys.ConfirmPopup);
+            yield return new WaitUntil(() => unknown.IsCompleted && wrongType.IsCompleted);
+            Assert.AreEqual(UIOpenStatus.Failed, unknown.Result.Status);
+            Assert.AreEqual(UIOpenStatus.Failed, wrongType.Result.Status);
+            StringAssert.Contains(UIKeys.ConfirmPopup, wrongType.Result.Error);
+            Assert.AreEqual(before, Manager.InstanceCount);
+            Assert.AreEqual(0, Manager.PendingCount);
+        }
+
+        [UnityTest]
+        public IEnumerator CatalogPoliciesControlBackAndDestruction()
+        {
+            var fixture = new GameObject("policy fixture", typeof(RectTransform), typeof(UIBase));
+            var prefab = fixture.GetComponent<UIBase>();
+            prefab.NeedPlayOpenAnimation = false;
+            try
+            {
+                UIRegistry.Initialize(new[] { new UIDefinition("test.policy", UIResourceSource.DirectPrefab, prefab, null,
+                    UIType.Panel, UILayer.Panel, cachePolicy: UICachePolicy.DestroyOnClose, backPolicy: UIBackPolicy.Block) });
+                int before = Manager.InstanceCount;
+                var ui = Manager.OpenUI<UIBase>("test.policy");
+                Manager.Back();
+                Assert.IsTrue(ui.IsOpen, "Block 不应关闭当前页面");
+                Manager.CloseUI(ui);
+                Assert.IsTrue(ui.IsDisposed);
+                Assert.AreEqual(before, Manager.InstanceCount);
+                Assert.AreEqual(0, Manager.CacheCount);
+            }
+            finally { UnityEngine.Object.Destroy(fixture); }
+            yield return null;
+        }
+
+        [Test]
+        public void MissingLayerFailsBeforeInstantiation()
+        {
+            Manager.ResetSession();
+            Manager.Configure(null, new ResourcesUIResourceLoader());
+            var error = Assert.Throws<InvalidOperationException>(() => Manager.OpenUI<ConfirmPopup>(UIKeys.ConfirmPopup));
+            StringAssert.Contains(UIKeys.ConfirmPopup, error.Message);
+            Assert.AreEqual(0, Manager.InstanceCount);
+        }
+
         [UnitySetUp]
         public IEnumerator Setup()
         {
@@ -57,9 +271,9 @@ namespace SLG.Tests.PlayMode
         {
             Assert.IsNotNull(GameUIService.Instance);
 #if UNITY_EDITOR
-            var service = new SerializedObject(GameUIService.Instance);
-            Assert.IsNotNull(service.FindProperty("toastPrefab").objectReferenceValue);
-            Assert.IsNotNull(service.FindProperty("confirmPopupPrefab").objectReferenceValue);
+            Assert.IsNotNull(UnityEngine.Object.FindObjectOfType<GameLauncher>().Catalog);
+            Assert.IsNotNull(UIRegistry.GetRequired(UIKeys.Toast).Prefab);
+            Assert.IsNotNull(UIRegistry.GetRequired(UIKeys.ConfirmPopup).Prefab);
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
                 foreach (var child in root.GetComponentsInChildren<Transform>(true))
                     Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject), child.name);
@@ -121,12 +335,13 @@ namespace SLG.Tests.PlayMode
         {
             var fixture=new GameObject("fixture",typeof(RectTransform),typeof(UIBase));
             var prefab=fixture.GetComponent<UIBase>();
-            prefab.uiLayer=UILayer.Panel;prefab.uiType=UIType.Panel;prefab.IsSingleton=false;prefab.NeedPlayOpenAnimation=false;
-            var first=Manager.OpenUI(prefab);var second=Manager.OpenUI(prefab);
+            prefab.NeedPlayOpenAnimation=false;
+            UIRegistry.Initialize(new[] { new UIDefinition("test.fixture", UIResourceSource.DirectPrefab, prefab, null, UIType.Panel, UILayer.Panel, UIInstancePolicy.Multiple) });
+            var first=Manager.OpenUI<UIBase>("test.fixture");var second=Manager.OpenUI<UIBase>("test.fixture");
             Assert.AreNotSame(first,second);
             Manager.CloseUI(first);
             Assert.IsTrue(second.IsOpen);
-            Assert.AreSame(first,Manager.OpenUI(prefab));
+            Assert.AreSame(first,Manager.OpenUI<UIBase>("test.fixture"));
             Manager.ReleaseUI(first);Manager.ReleaseUI(second);
             UnityEngine.Object.Destroy(fixture);
             yield return null;
@@ -240,14 +455,15 @@ namespace SLG.Tests.PlayMode
         {
             var fixture=new GameObject("panel-fixture",typeof(RectTransform),typeof(UIBase));
             var prefab=fixture.GetComponent<UIBase>();
-            prefab.uiLayer=UILayer.Panel;prefab.uiType=UIType.Panel;prefab.IsSingleton=false;prefab.NeedPlayOpenAnimation=false;
-            var first=Manager.OpenUI(prefab);var second=Manager.OpenUI(prefab);
+            prefab.NeedPlayOpenAnimation=false;
+            UIRegistry.Initialize(new[] { new UIDefinition("test.fixture", UIResourceSource.DirectPrefab, prefab, null, UIType.Panel, UILayer.Panel, UIInstancePolicy.Multiple) });
+            var first=Manager.OpenUI<UIBase>("test.fixture");var second=Manager.OpenUI<UIBase>("test.fixture");
             Assert.AreEqual(0,first.GetComponent<CanvasGroup>().alpha);
             Manager.Back();yield return new WaitForSecondsRealtime(.25f);
             Assert.IsTrue(first.GetComponent<CanvasGroup>().interactable);
             Assert.AreEqual(UIState.Closed,second.State);
             var opened=new List<UIBase>();
-            for(int i=0;i<20;i++)opened.Add(Manager.OpenUI(prefab));
+            for(int i=0;i<20;i++)opened.Add(Manager.OpenUI<UIBase>("test.fixture"));
             foreach(var ui in opened)Manager.CloseUI(ui);
             yield return new WaitForSecondsRealtime(.25f);
             Assert.LessOrEqual(Manager.CacheCount,12);

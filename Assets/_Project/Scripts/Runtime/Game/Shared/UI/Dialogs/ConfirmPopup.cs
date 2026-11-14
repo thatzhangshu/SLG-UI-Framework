@@ -29,14 +29,12 @@ namespace SLG.Game.Shared.UI.Dialogs
 
         /// <summary>
         /// 是否已经由确认 / 取消按钮产生明确结果。
-        /// 用于避免 OnClose 中重复触发回调。
+        /// 用于避免 OnClosed 中重复触发回调。
         /// </summary>
         private bool hasResult;
 
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
-
             if (btnConfirm != null)
             {
                 btnConfirm.onClick.AddListener(OnClickConfirm);
@@ -53,13 +51,10 @@ namespace SLG.Game.Shared.UI.Dialogs
             }
         }
 
-        public override void OnOpen(object data)
-        {
-            base.OnOpen(data);
-            OnRefresh(data);
-        }
+        protected override void OnEnter(object data) => BindData(data);
+        protected override void OnRefresh(object data) => BindData(data);
 
-        public override void OnRefresh(object data)
+        private void BindData(object data)
         {
             hasResult = false;
 
@@ -150,12 +145,11 @@ namespace SLG.Game.Shared.UI.Dialogs
             result.onCancel?.Invoke();
         }
 
-        public override void OnClose()
+        protected override void OnClosed()
         {
             var cancel = currentData != null && !hasResult && currentData.invokeCancelOnClose ? currentData.onCancel : null;
             hasResult = true;
             currentData = null;
-            base.OnClose();
             cancel?.Invoke();
         }
 
@@ -176,8 +170,6 @@ namespace SLG.Game.Shared.UI.Dialogs
             {
                 btnClose.onClick.RemoveListener(OnClickCancel);
             }
-
-            base.OnDispose();
         }
     }
 }

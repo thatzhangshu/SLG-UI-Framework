@@ -317,10 +317,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a62f5297ff18429ca9d8b4a10310e6bf, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  toastPrefab: {fileID: 8545621497356846576, guid: 13b14c8de809c954f889292d747392f6,
-    type: 3}
-  confirmPopupPrefab: {fileID: 5430462960459707899, guid: 4e3b16545ef884d419456554159e78dd,
-    type: 3}
 --- !u!4 &726429193
 Transform:
   m_ObjectHideFlags: 0
@@ -1133,8 +1129,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4067c14187f0ef24c87308076438fe7f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mainHUDPrefab: {fileID: 481524315275441075, guid: 15b8c136804bb6542b9c458b5446db0f,
-    type: 3}
+  uiCatalog: {fileID: 11400000, guid: 6850c95a930d4e20af9f1ca2a6f7e585, type: 2}
   initialMailCount: 100
 --- !u!1001 &2072288427
 PrefabInstance:

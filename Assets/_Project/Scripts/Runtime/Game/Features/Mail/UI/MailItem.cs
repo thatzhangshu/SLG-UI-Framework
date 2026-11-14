@@ -4,24 +4,14 @@ using SLG.Game.Features.Mail.Data;
 namespace SLG.Game.Features.Mail.UI
 {
     using System;
-    using TMPro;
     using UnityEngine;
-    using UnityEngine.UI;
 
     /// <summary>
     /// 邮件列表中的单个 Item。
     /// </summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "", sourceAssembly: "SLG.Runtime", sourceClassName: "MailItem")]
-    public class MailItem : MonoBehaviour, IUIItemPoolable
+    public partial class MailItem : MonoBehaviour, IUIItemPoolable
     {
-        [Header("UI References")]
-        [SerializeField] private TMP_Text txtTitle;
-        [SerializeField] private TMP_Text txtSender;
-        [SerializeField] private TMP_Text txtTime;
-        [SerializeField] private GameObject unreadNode;
-        [SerializeField] private GameObject rewardNode;
-        [SerializeField] private Button btnClick;
-
         private MailData currentData;
         private Action<MailData> onClick;
 

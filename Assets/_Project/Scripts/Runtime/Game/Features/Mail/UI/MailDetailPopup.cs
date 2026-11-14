@@ -24,37 +24,20 @@ namespace SLG.Game.Features.Mail.UI
     /// 邮件真实数据仍由 MailDataManager 管理。
     /// </summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "", sourceAssembly: "SLG.Runtime", sourceClassName: "MailDetailPopup")]
-    public class MailDetailPopup : UIPopupBase
+    public partial class MailDetailPopup : UIPopupBase
     {
-        [Header("UI References")]
-        [SerializeField] private TMP_Text txtTitle;
-        [SerializeField] private TMP_Text txtSender;
-        [SerializeField] private TMP_Text txtTime;
-        [SerializeField] private TMP_Text txtContent;
-        [SerializeField] private GameObject rewardNode;
-
-        [Header("Buttons")]
-        [SerializeField] private Button btnClose;
-        [SerializeField] private Button btnDelete;
-        [SerializeField] private Button btnReceiveReward;
-
         private MailData currentData;
 
-        public override void OnOpen(object data)
-        {
-            base.OnOpen(data);
-            OnRefresh(data);
-        }
+        protected override void OnEnter(object data) => BindData(data);
+        protected override void OnRefresh(object data) => BindData(data);
 
-        public override void OnRefresh(object data)
+        private void BindData(object data)
         {
             SetData(data is int id ? MailDataManager.GetMail(id) : data as MailData);
         }
 
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
-
             if (btnClose != null)
             {
                 btnClose.onClick.AddListener(OnClickClose);
@@ -71,11 +54,9 @@ namespace SLG.Game.Features.Mail.UI
             }
         }
 
-        public override void OnClose()
+        protected override void OnClosed()
         {
             currentData = null;
-
-            base.OnClose();
         }
 
         protected override void OnDispose()
@@ -95,8 +76,6 @@ namespace SLG.Game.Features.Mail.UI
             {
                 btnReceiveReward.onClick.RemoveListener(OnClickReceiveReward);
             }
-
-            base.OnDispose();
         }
 
         public void SetData(MailData mailData)

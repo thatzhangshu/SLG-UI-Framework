@@ -2101,25 +2101,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4169b81fe2856e647948c2fabe9aa35a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  uiType: 0
-  uiLayer: 1
   openAnimationDuration: 0.15
   closeAnimationDuration: 0.12
   useScaleAnimation: 1
   blockRaycastsWhenVisible: 1
   interactableWhenVisible: 1
-  IsSingleton: 1
-  ShouldCache: 1
-  CanCloseByMask: 1
   NeedPlayOpenAnimation: 1
-  mailPanelPrefab: {fileID: 3827327849948848583, guid: 92cd84096c318974f8ae7c2931b91101,
-    type: 3}
-  heroPanelPrefab: {fileID: 6700619933180374275, guid: 3524054bdf9a9214bb07f5d156e77974,
-    type: 3}
-  chatPanel: {fileID: 7333416186719686054, guid: a6891c58dc0974b47aec513048402f79,
-    type: 3}
-  activityPanel: {fileID: 7988372680371497924, guid: b896da31e331ba54fb9275973de36440,
-    type: 3}
+  imgBottomMenu: {fileID: 1049101793816941510}
   btnMail: {fileID: 8527413241022294487}
   btnHero: {fileID: 3140231917885800109}
   btnChat: {fileID: 5980183021211483847}

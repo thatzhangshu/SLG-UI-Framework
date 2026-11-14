@@ -35,10 +35,8 @@ namespace SLG.Game.Features.Chat.UI
 
         private int nextMessageId = 1;
 
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
-
             BindButtons();
             GenerateMockData();
             RefreshMessageList();
@@ -163,8 +161,6 @@ namespace SLG.Game.Features.Chat.UI
             {
                 btnSend.onClick.RemoveListener(OnClickSend);
             }
-
-            base.OnDispose();
         }
     }
 }

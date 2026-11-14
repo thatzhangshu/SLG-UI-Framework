@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 247e4b2461d14d3eaf4ca224a7a4b82d, type: 3}
+  m_Name: MailItemBindings
+  m_EditorClassIdentifier: 
+  prefab: {fileID: 5100208034095664082, guid: 8a93cbefc05a0204d962c60bfbbfb1f5, type: 3}
+  script: {fileID: 11500000, guid: 1a849c0bd46d4134cb3d66539888f340, type: 3}
+  entries:
+  - id: 00dc70fe92f545cf92ceb18520c667a3
+    fieldName: txtTitle
+    target: {fileID: 638011782407243336, guid: 8a93cbefc05a0204d962c60bfbbfb1f5, type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: 6890db88c0124d95a41655c1d097707c
+    fieldName: txtSender
+    target: {fileID: 1266440908841952635, guid: 8a93cbefc05a0204d962c60bfbbfb1f5,
+      type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: f94cdbe600324680aaef1a69041ff495
+    fieldName: txtTime
+    target: {fileID: 1710290755643260349, guid: 8a93cbefc05a0204d962c60bfbbfb1f5,
+      type: 3}
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+  - id: fb3ff7c468da43129df42251f54f8f39
+    fieldName: unreadNode
+    target: {fileID: 86197887725659247, guid: 8a93cbefc05a0204d962c60bfbbfb1f5, type: 3}
+    typeName: UnityEngine.GameObject, UnityEngine.CoreModule
+  - id: e9d67caafc524158bd77e457040d7fc0
+    fieldName: rewardNode
+    target: {fileID: 2123267451522340418, guid: 8a93cbefc05a0204d962c60bfbbfb1f5,
+      type: 3}
+    typeName: UnityEngine.GameObject, UnityEngine.CoreModule
+  - id: 8730419bf8494a1cb9a7333d690b9e7e
+    fieldName: btnClick
+    target: {fileID: 4864349745388804284, guid: 8a93cbefc05a0204d962c60bfbbfb1f5,
+      type: 3}
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+  lastBindings:
+  - id: 00dc70fe92f545cf92ceb18520c667a3
+    fieldName: txtTitle
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 8a93cbefc05a0204d962c60bfbbfb1f5:638011782407243336
+    targetPath: MailItem[0]/Txt_Title[1] / TextMeshProUGUI
+  - id: 6890db88c0124d95a41655c1d097707c
+    fieldName: txtSender
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 8a93cbefc05a0204d962c60bfbbfb1f5:1266440908841952635
+    targetPath: MailItem[0]/Txt_Sender[2] / TextMeshProUGUI
+  - id: f94cdbe600324680aaef1a69041ff495
+    fieldName: txtTime
+    typeName: TMPro.TMP_Text, Unity.TextMeshPro
+    targetId: 8a93cbefc05a0204d962c60bfbbfb1f5:1710290755643260349
+    targetPath: MailItem[0]/Txt_Time[3] / TextMeshProUGUI
+  - id: fb3ff7c468da43129df42251f54f8f39
+    fieldName: unreadNode
+    typeName: UnityEngine.GameObject, UnityEngine.CoreModule
+    targetId: 8a93cbefc05a0204d962c60bfbbfb1f5:86197887725659247
+    targetPath: MailItem[0]/UnreadMark[0] / GameObject
+  - id: e9d67caafc524158bd77e457040d7fc0
+    fieldName: rewardNode
+    typeName: UnityEngine.GameObject, UnityEngine.CoreModule
+    targetId: 8a93cbefc05a0204d962c60bfbbfb1f5:2123267451522340418
+    targetPath: MailItem[0]/RewardNode[4] / GameObject
+  - id: 8730419bf8494a1cb9a7333d690b9e7e
+    fieldName: btnClick
+    typeName: UnityEngine.UI.Button, UnityEngine.UI
+    targetId: 8a93cbefc05a0204d962c60bfbbfb1f5:4864349745388804284
+    targetPath: MailItem[0]/Btn_ClickArea[5] / Button

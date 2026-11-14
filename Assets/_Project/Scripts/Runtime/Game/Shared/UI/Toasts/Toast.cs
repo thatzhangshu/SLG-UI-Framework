@@ -22,13 +22,10 @@ namespace SLG.Game.Shared.UI.Toasts
 
         private Coroutine hideCoroutine;
 
-        public override void OnOpen(object data)
-        {
-            base.OnOpen(data);
-            OnRefresh(data);
-        }
+        protected override void OnEnter(object data) => BindData(data);
+        protected override void OnRefresh(object data) => BindData(data);
 
-        public override void OnRefresh(object data)
+        private void BindData(object data)
         {
             string message = string.Empty;
             float duration = defaultDuration;
@@ -44,7 +41,7 @@ namespace SLG.Game.Shared.UI.Toasts
             }
 
             RefreshView(message);
-            RestarAutoClose(duration);
+            RestartAutoClose(duration);
         }
 
         private void RefreshView(string message)
@@ -55,7 +52,7 @@ namespace SLG.Game.Shared.UI.Toasts
             }
         }
 
-        private void RestarAutoClose(float duration)
+        private void RestartAutoClose(float duration)
         {
             if(hideCoroutine != null)
             {
@@ -78,15 +75,13 @@ namespace SLG.Game.Shared.UI.Toasts
             }
         }
 
-        public override void OnClose()
+        protected override void OnClosing()
         {
             if (hideCoroutine != null)
             {
                 StopCoroutine(hideCoroutine);
                 hideCoroutine = null;
             }
-
-            base.OnClose();
         }
 
     }

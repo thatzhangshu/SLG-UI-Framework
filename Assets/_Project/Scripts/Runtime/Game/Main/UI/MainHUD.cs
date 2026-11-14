@@ -20,22 +20,15 @@ namespace SLG.Game.Main.UI
     /// 负责承载常驻入口按钮，例如邮件、武将、聊天、活动。
     /// </summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "", sourceAssembly: "SLG.Runtime", sourceClassName: "MainHUD")]
-    public class MainHUD : UIBase
+    public partial class MainHUD : UIBase
     {
-        [Header("Panel Prefabs")]
-        [SerializeField] private MailPanel mailPanelPrefab;
-        [SerializeField] private HeroPanel heroPanelPrefab;
-
-        [SerializeField] private ChatPanel chatPanel;
-        [SerializeField] private ActivityPanel activityPanel;
-
-        [Header("Buttons")]
-        [SerializeField] private Button btnMail;
-        [SerializeField] private Button btnHero;
-        [SerializeField] private Button btnChat;
-        [SerializeField] private Button btnActivity;
-        [SerializeField] private Button btnBack;
-        [SerializeField] private TMPro.TMP_Text loadingStatus;
+        // [Header("Buttons")]
+        // [SerializeField] private Button btnMail;
+        // [SerializeField] private Button btnHero;
+        // [SerializeField] private Button btnChat;
+        // [SerializeField] private Button btnActivity;
+        // [SerializeField] private Button btnBack;
+        // [SerializeField] private TMPro.TMP_Text loadingStatus;
         private bool loading;
         private void Update()
         {
@@ -45,10 +38,8 @@ namespace SLG.Game.Main.UI
             if (loadingStatus) loadingStatus.gameObject.SetActive(pending);
             if (btnBack) btnBack.gameObject.SetActive(pending);
         }
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
-
             BindButtons();
         }
 
@@ -92,19 +83,19 @@ namespace SLG.Game.Main.UI
 
         private void OpenHeroPanel()
         {
-            UIManager.Instance.OpenUI(heroPanelPrefab);
+            UIManager.Instance.OpenUI<HeroPanel>(UIKeys.HeroPanel);
             RedPointManager.ClearSubTree(RedPointKeys.Hero);
         }
 
         private void OnClickChat()
         {
-            UIManager.Instance.OpenUI(chatPanel);
+            UIManager.Instance.OpenUI<ChatPanel>(UIKeys.ChatPanel);
             RedPointManager.ClearSubTree(RedPointKeys.Chat);
         }
 
         private void OnClickActivity()
         {
-            UIManager.Instance.OpenUI(activityPanel);
+            UIManager.Instance.OpenUI<ActivityPanel>(UIKeys.ActivityPanel);
             RedPointManager.ClearSubTree(RedPointKeys.Activity);
         }
 
@@ -116,7 +107,6 @@ namespace SLG.Game.Main.UI
         protected override void OnDispose()
         {
             UnbindButtons();
-            base.OnDispose();
         }
         private void UnbindButtons()
         {

@@ -1,0 +1,7 @@
+{
+  "name": "SLG.Tests.EditMode",
+  "rootNamespace": "SLG.Tests.EditMode",
+  "references": ["SLG.Framework", "SLG.Editor"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

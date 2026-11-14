@@ -1,4 +1,8 @@
 ﻿<Solution>
   <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="SLG.Tests.PlayMode.csproj" />
+  <Project Path="SLG.Framework.csproj" />
+  <Project Path="SLG.Game.csproj" />
+  <Project Path="SLG.Editor.csproj" />
+  <Project Path="SLG.Tests.EditMode.csproj" />
 </Solution>

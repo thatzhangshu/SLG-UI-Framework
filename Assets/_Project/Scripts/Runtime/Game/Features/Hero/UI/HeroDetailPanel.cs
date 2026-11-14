@@ -28,23 +28,18 @@ namespace SLG.Game.Features.Hero.UI
 
         private HeroData currentHeroData;
 
-        public override void OnInit()
+        protected override void OnCreate()
         {
-            base.OnInit();
-
             if (btnBack != null)
             {
                 btnBack.onClick.AddListener(OnClickBack);
             }
         }
 
-        public override void OnOpen(object data)
-        {
-            base.OnOpen(data);
-            OnRefresh(data);
-        }
+        protected override void OnEnter(object data) => BindData(data);
+        protected override void OnRefresh(object data) => BindData(data);
 
-        public override void OnRefresh(object data)
+        private void BindData(object data)
         {
             currentHeroData = data as HeroData;
 
@@ -86,7 +81,6 @@ namespace SLG.Game.Features.Hero.UI
             {
                 txtCamp.text = TextManager.GetText(heroConfig.campTextId);
             }
-
         }
 
         private void OnClickBack()
@@ -100,8 +94,6 @@ namespace SLG.Game.Features.Hero.UI
             {
                 btnBack.onClick.RemoveListener(OnClickBack);
             }
-
-            base.OnDispose();
         }
     }
 }

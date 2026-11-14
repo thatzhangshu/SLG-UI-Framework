@@ -23,6 +23,7 @@ namespace SLG.Editor.Build
         }
         private static void Build(BuildTarget target, string path)
         {
+            SLG.Editor.UI.UICatalogValidator.ValidateAll();
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
