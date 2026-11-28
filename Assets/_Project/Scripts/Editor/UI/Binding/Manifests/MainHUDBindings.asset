@@ -15,12 +15,7 @@ MonoBehaviour:
   prefab: {fileID: 5436363464528712432, guid: 15b8c136804bb6542b9c458b5446db0f, type: 3}
   script: {fileID: 11500000, guid: 4169b81fe2856e647948c2fabe9aa35a, type: 3}
   autoSync: 1
-  entries:
-  - id: bd7850c097cb4b2ab520d4c63cbcf19c
-    fieldName: imgBottomMenu
-    target: {fileID: 1049101793816941510, guid: 15b8c136804bb6542b9c458b5446db0f,
-      type: 3}
-    typeName: UnityEngine.UI.Image, UnityEngine.UI
+  entries: []
   lastBindings:
   - id: bd7850c097cb4b2ab520d4c63cbcf19c
     fieldName: imgBottomMenu

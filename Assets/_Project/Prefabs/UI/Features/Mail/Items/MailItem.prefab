@@ -517,7 +517,7 @@ MonoBehaviour:
   m_fontSizeBase: 34
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
+  m_fontSizeMin: 60
   m_fontSizeMax: 72
   m_fontStyle: 0
   m_HorizontalAlignment: 1
@@ -670,12 +670,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a849c0bd46d4134cb3d66539888f340, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  txtTitle: {fileID: 638011782407243336}
+  btnClick: {fileID: 4864349745388804284}
+  rewardNode: {fileID: 2123267451522340418}
   txtSender: {fileID: 1266440908841952635}
   txtTime: {fileID: 1710290755643260349}
+  txtTitle: {fileID: 638011782407243336}
   unreadNode: {fileID: 86197887725659247}
-  rewardNode: {fileID: 2123267451522340418}
-  btnClick: {fileID: 4864349745388804284}
 --- !u!1 &7568539188912097820
 GameObject:
   m_ObjectHideFlags: 0

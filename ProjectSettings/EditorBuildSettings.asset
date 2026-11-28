@@ -11,4 +11,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Main/Demo_Main.unity
     guid: a476ccf7236106940a0a8893e376d650
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 7e87f06b4d82994469b4296e4f2ae067,
+      type: 2}

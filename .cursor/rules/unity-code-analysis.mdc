@@ -1,0 +1,39 @@
+---
+description: Unity 游戏客户端代码分析规范。分析 C#、UI Framework、Editor 工具、Build Pipeline、Runtime 架构时使用。
+alwaysApply: false
+---
+
+# Unity 项目代码分析规范
+
+分析代码之前，优先理解项目整体架构。
+
+1. 不要仅分析当前文件。如果涉及其他类、接口、配置或调用链，主动搜索相关定义和引用。
+
+2. 明确区分 Unity Editor 与 Runtime、编辑器程序集与运行时程序集。
+
+3. 分析 UI Framework 时，重点关注：
+   - UI 生命周期和状态机
+   - UIManager 与 UIBase 的职责边界
+   - 界面缓存与对象复用
+   - 动画与异步操作的竞争问题
+   - 事件注册、注销和生命周期管理
+   - 红点、数据刷新和界面状态一致性
+
+4. 分析 Editor 工具时，重点关注：
+   - MenuItem、EditorWindow、BuildPipeline
+   - BuildTarget、PlayerSettings、BuildOptions
+   - Editor 程序集与 Runtime 程序集依赖边界
+   - 构建产物、日志和异常处理
+   - CI/CD 自动化构建
+
+5. 分析性能时，重点关注：
+   - GC Alloc
+   - CPU 主线程开销
+   - 内存分配与释放
+   - 对象池
+   - UI 重建
+   - 渲染批次和资源加载
+
+6. 解释代码时，优先给出实际调用链和执行流程，避免只做逐行翻译。
+
+7. 结合 SLG 游戏客户端开发场景，分析实际工程应用、潜在问题和中高级面试考点。

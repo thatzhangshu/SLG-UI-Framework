@@ -1,5 +1,62 @@
 # 本轮开发与验收
 
+## UI 组件绑定阶段三（2026-11-14）
+
+- 新增自动同步队列与项目开关。Prefab 保存、配置/脚本导入及依赖变化触发检查，重复通知合并；队列和失败任务分别保存在 Library，编译/重载后继续。运行及构建期间不写入；未保存的配置或 Prefab Stage 延后处理。内容一致不保存，错误只记录并等待修改/重试，避免循环生成。BatchMode 默认保持只读，由集成检查显式开启自动流程。
+- 新增候选组件扫描窗口，包含未激活节点中的常用 UGUI 组件。扫描不写文件，开发者勾选并确认字段名后保存配置；可从另一个同脚本 Prefab/Variant 的已有生成字段导入引用，不接管手写成员。
+- 支持普通 Prefab 中的嵌套组件引用和 Variant 自身引用覆盖。写回仅保存 Manifest 指定资产，不 Apply 到基础资源、不 Unpack；每份配置仍负责根节点上的业务组件。已保存且打开的 Prefab Stage 通过 Unity 正常导入机制刷新，保留未保存编辑。
+- 同一业务脚本共用一套严格一致的字段声明，各 Prefab 单独保存目标映射；禁止重复 Prefab/脚本配置和不一致字段集合。生成文件按字段名稳定排序，一次编译后处理整组引用。正式 MailItem/MailDetailPopup 生成文件只调整字段顺序，业务主文件未在本阶段改动。
+- 新增 `Tools/SLG/Validate UI Bindings` 和 `IPreprocessBuildWithReport`，检查配置归属、未保存修改、缺失/错误目标、字段冲突、过期生成文件/引用/快照、待处理任务及没有 Manifest 的生成绑定根组件 Prefab。构建不自动修复项目。
+- EditMode **54/54**、PlayMode **29/29** 通过。阶段三新增 14 项编辑器测试，覆盖多 Prefab 独立引用与冲突、Variant 基础资源不变、嵌套资源不变、候选确认、构建拦截、自动同步收敛、开关、错误修复、打开/未保存 Prefab 与未保存配置保护；原有邮件点击、池化、虚拟列表与生命周期回归保持通过。
+- 真实跨编译集成检查通过：使用独立临时脚本和两个 Prefab，主动引入编译错误，确认任务保留且 Prefab 不变；修复后拒绝被修改过的配置，重试原任务完成两份绑定。随后增加第二个字段，由自动队列跨编译/重载完成整组绑定，重复执行无写入。临时资源已清理，旧 `UIBindingCompilationCheck` 命令入口转发到此隔离检查。日志内 CS1029 是主动注入的预期错误。
+- 证据位于 `Logs/UIBinding-Stage3/`：`editmode.xml`、`playmode.xml`、`recovery-check.txt` 及对应日志；阶段前备份为 `before.zip`、`font.before`、`settings.before`。使用流程和边界见 `Docs/Architecture/ProjectStructure.md`。
+- Android Development APK 实际构建成功，ARM64 / IL2CPP，0 错误；日志确认新构建回调执行并通过 2 份 Manifest 校验。APK 为 `Builds/Android/SLG-UI-Demo.apk`，实际大小 44,252,370 字节，已确认包含 arm64-v8a 的 libunity.so 和 libil2cpp.so。SHA-256：`0B01DBC5D8444E0432C524C0973F6C65E8335F2DFA89BE7EE0D6B0E45E1C7676`。构建总产物统计包含符号等内容，不等于 APK 文件大小；尚未进行真机验收。
+- 测试/构建产生的字体、URP、Burst 和 EditorSettings 自动改写已恢复至本阶段前状态，保留用户原有字体改动。MailItem、MailPanel、MailDetailPopup 的 Prefab 文件与阶段前备份一致；临时测试资源清理完毕，`git diff --check` 通过。
+- 字段删除、改名、类型改变仍需人工迁移，不自动改写业务逻辑；多 Prefab 保存不是跨文件事务，发生保存失败时保留已完成部分，通过幂等重试继续。A1/A2 框架阶段保持不变，A3 之后未开始。
+
+## UI 组件绑定阶段二（2026-11-14）
+
+- 为绑定条目增加稳定 ID，并保存成功绑定快照（字段、类型、目标 GUID/local fileID、展示路径）。节点改名、移动和节点同名不会改变业务字段。预览区报告新增、替换、改名/移动；字段删除、字段改名和类型改变仍明确阻止覆盖，需人工迁移业务引用和序列化数据。
+- 替换组件时保留原声明类型，组件删除后不按名字猜测替代目标。修复 Unity 已销毁对象仍保留托管引用时的 MissingReferenceException，改为带字段名和原位置的缺失提示。补充重复绑定 ID、继承成员冲突和不兼容类型校验。
+- 编译后的绑定任务改为持久化到本机 `Library/SLG/UIBindingJob.asset`。失败保留任务；窗口增加“重试失败任务”和“清除失败任务（保留代码和 Prefab）”。重试校验原配置签名和生成文件，防止旧任务覆盖已经变更的配置。代码实现支持编辑器重启继续；本轮真实集成验收覆盖编译失败、修复、脚本重载和重试，没有单独运行失败任务跨编辑器进程重启验收。
+- `MailItem` 接入 partial + `MailItem.Bindings.g.cs`，迁移 6 个原序列化字段，保留字段名、类型、主脚本 GUID、Prefab 引用与原点击/池化逻辑。新增 `MailItemBindings.asset`。已有 `MailDetailPopupBindings.asset` 从 Runtime/Manifests 移回 Editor/UI/Binding/Manifests，保留原资产 GUID 和内容后补充 ID/快照。
+- EditMode **40/40**、PlayMode **29/29** 通过，0 失败。新增编辑器测试覆盖节点改名/移动/同名、删除组件后显式替换、字段破坏性变更保护、ID 重复/序列化稳定性和声明类型保留。新增运行测试连续复用同一个 MailItem 20 次，验证数据显示、标记刷新、旧回调清理和无重复点击。
+- 独立真实编译恢复检查通过：故意引入临时编译错误，确认失败任务保留且 Prefab 未改；修复错误触发脚本重载，拒绝变更过的配置，再重试原配置成功绑定新字段；二次执行不改文件，业务代码保持一致，临时字段/脚本/Prefab 已清理。恢复测试日志里的 CS1029 为该验收主动注入的错误。
+- 证据：`Logs/UIBinding-Stage2/editmode.xml`、`playmode.xml`、`recovery-check.txt` 和相应日志。阶段前备份在同目录 `before.zip`、`font.before`、`settings.before`。本次没有重新构建 APK 或进行 Android 真机验收。
+- 阶段三尚未开发：Prefab 保存时自动同步、嵌套 Prefab/Variant、同脚本多 Prefab 管理、构建前绑定校验。A1/A2 框架进度保持不变，A3 以后继续暂缓。
+
+## UI 组件绑定阶段一（2026-11-13）
+
+- 已提供 `Tools/SLG/UI Binding` 编辑器窗口、Editor 专用绑定配置、生成器和编译后引用填写流程。支持普通 Prefab 根节点上的业务类，通过选择节点/组件及字段类型，手动执行“生成并绑定”。
+- 邮件详情页的 8 个原有组件字段已迁移到 `MailDetailPopup.Bindings.g.cs`，原类改为 partial。字段名称、类型和主脚本 GUID 保留，业务回调继续在原文件维护。示例配置为 `Scripts/Editor/UI/Binding/Manifests/MailDetailPopupBindings.asset`。
+- 生成内容和引用都相同时跳过写入。已有非工具生成文件禁止覆盖，重复/非法字段名、业务成员冲突、无效目标和类型会在写入前报错。阶段一对删除、改名和改变字段类型停止覆盖并提示迁移要求。
+- EditMode **31/31** 通过，含 10 项绑定工具检查，覆盖幂等生成、现有引用正确性、缺失引用修复、非法配置拒绝及业务文件保护。PlayMode **28/28** 通过，新增邮件详情实际按钮回归，验证标题、领取奖励和关闭行为。
+- 独立编译集成检查通过。临时新增字段经过真实编译与脚本重载后自动绑定成功，再次生成没有文件改动，业务源码完全一致。临时字段、Prefab 和配置已清理。结果位于 `Logs/UIBinding-Stage1/compilation-check.txt`，测试 XML 位于同目录的 `editmode.xml` 与 `playmode.xml`。
+- 此次验证覆盖编辑器流程和现有运行行为，未重新构建 Android 安装包。阶段二、阶段三待用户确认后继续。使用步骤见 `Docs/Architecture/ProjectStructure.md` 的“UI 组件绑定工具：阶段一”。
+
+## 阶段进度记录（2026-11-13）
+
+- A1 已完成统一 UI Catalog、只读运行时定义、Key 打开入口及编辑器校验。历史验收为 EditMode 21/21、PlayMode 24/24，通过 Android ARM64 / IL2CPP 开发包构建。
+- A2 已完成页面生命周期拆分，业务回调为 OnCreate、OnEnter、OnRefresh、OnClosing、OnClosed、OnDispose。框架负责状态、动画和缓存，关闭中重开会进入新一轮生命周期。
+- A2 已迁移现有 9 个正式页面，覆盖单例刷新、缓存重开、关闭回调中重开、无效参数主动关闭，以及邮件旧详情请求迟到。历史验收为 EditMode 21/21、PlayMode 27/27，结果位于 Logs/A2-20261103/editmode.xml 和 playmode-final.xml。A2 尚未重新构建 Android 安装包。
+- 按用户安排，A3 及后续阶段暂缓，后续明确启动时继续开发。
+- 当前转入 UI 组件自动绑定与代码生成的需求设计。关注 Prefab 组件引用自动同步、稳定命名、生成文件与业务代码隔离，以及删除/改名/类型变化时的兼容规则。本次仅记录进度和制定方案。
+
+## A1 统一 UI Catalog（2026-11-02）
+
+- 主目录 `Assets/_Project/Data/UI/UICatalog.asset` 含 9 个正式页面；RewardPopup 放入独立 DevelopmentUICatalog。GameLauncher 绑定主目录，删除硬编码 GameUIRegistration。
+- Framework 新增 UICatalog/UICatalogEntry/策略枚举，UIDefinition 改为不可变定义，UIRegistry 整体校验后原子替换。初始化失败不会清空旧快照，启动器在失败时中止启动。
+- UIManager 仅公开 Key 打开入口；支持 DirectPrefab 与 Resources 两种互斥来源。UIBase 通过定义读取类型、层级、单/多实例、缓存、遮罩与返回策略。移除 Prefab 上重复策略字段和页面之间的资源引用，保留布局/动画/Item 引用。
+- Editor 提供 Catalog Inspector、全目录校验菜单，现有 DemoBuild 在构建前执行同一校验。覆盖重复 Key/资源、互斥来源、资源缺失、错误根组件和策略组合；实际场景层级与请求组件类型在实例创建前检查。
+- **EditMode 21/21、PlayMode 24/24 通过，0 失败、0 跳过**。结果和日志：`Logs/A1-20261102/editmode.xml`、`editmode.log`、`playmode.xml`、`playmode.log`。
+- 新增运行测试覆盖 DirectPrefab 的同步/异步复用、未知 Key/错误组件不创建实例、Back=Block、DestroyOnClose、缺失层级。原有 20 项行为/结构/视觉回归继续通过；本机 1,000 / 10,000 条邮件仍为 9 个活动 Item。
+- 邮件页和确认框渲染截图重新生成于 `Logs/UIReview/` 并已目视检查。此次没有修改界面布局，也没有移动业务资源或接入 Addressables。
+- Android Development APK：**ARM64 / IL2CPP 构建成功，0 错误**；构建前 2 个 Catalog 校验通过。日志 `Logs/A1-20261102/android.log`，安装包 `Builds/Android/SLG-UI-Demo.apk`，实际文件大小 43,974,621 字节；已确认包含 arm64-v8a 的 libunity.so 与 libil2cpp.so。
+- APK SHA-256：`47BFB5CCC536E15082677CAE61E88C31882927E6BCA185735D9D9AEB81689FAE`。尚未进行 Android 真机安装、触控与性能验收。
+- Unity 自动改写的 11 个字体/渲染/Burst 文件已从本轮开发前的 `Logs/A1-20261102/baseline.zip` 恢复，保留原有字体改动；未覆盖用户已有 IDE 配置和面试资料。代码/场景/资产改动通过 `git diff --check`。
+
+截至 A1 的阶段边界为保留异步共享请求/取消语义、实例缓存数量上限及会话重置逻辑。生命周期拆分已在 A2 完成，资源句柄和完整导航规则仍属于后续阶段。
+
 ## 结构迁移验收（2026-10-12）
 
 目录、命名空间和程序集迁移已完成 Unity 实际导入与编译验证。结构约定见 [ProjectStructure](../Architecture/ProjectStructure.md)。
