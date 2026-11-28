@@ -1,5 +1,7 @@
 # 🎮 SLG UI Framework Demo
 
+[Unity AI Engineering Harness MVP 运行指南](Docs/Harness/README.md)
+
 ## 当前可运行版本
 
 已实现生命周期/异步会话边界、邮件虚拟列表与增量刷新、工程诊断和自动化回归，并以 Prefab 完成原型界面统一。请先阅读 [本轮开发与验收](Docs/Testing/DevelopmentReport.md)，其中区分已实现能力、验证结果与待完成的 Android 真机验收。

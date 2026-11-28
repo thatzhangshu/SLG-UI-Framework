@@ -1,0 +1,23 @@
+﻿{
+    "mode":  "EditMode",
+    "filter":  "",
+    "version":  "2022.3.62f3c1",
+    "editor":  "C:\\Program Files/Unity/Hub/Editor/2022.3.62f3c1/Editor/Unity.exe",
+    "status":  "Failed",
+    "editorExit":  2,
+    "passed":  53,
+    "failed":  4,
+    "skipped":  0,
+    "diagnostics":  [
+                        "[Licensing::Module] LicensingClient has failed validation; ignoring",
+                        "[Licensing::Client] Error: HandshakeResponse reported an error:",
+                        "[Licensing::Module] Error: Failed to handshake to channel: \"LicenseClient-73591\"",
+                        "[Licensing::Module] LicensingClient has failed validation; ignoring",
+                        "[Licensing::Module] Error: Access token is unavailable; failed to update",
+                        "SLG.Tests.EditMode.UIBindingStageThreeTests.BuildHookRejectsStaleReferencesAndUnmappedCopies |   Expected: No Exception to be thrown\n  But was:  \u003cUnityEditor.Build.BuildFailedException: [UI Binding]\nAssets/_Project/Scripts/Editor/UI/Binding/Manifests/MainHUDBindings.asset: 宸叉湁瀛楁 btnMail 琚垹闄ゃ€佹敼鍚嶆垨鏀瑰彉绫诲瀷銆傞渶瑕佷汉宸ヨ縼绉讳笟鍔″紩鐢ㄥ拰搴忓垪鍖栨暟鎹紝宸查樆姝㈣鐩栥€?\n  at SLG.Editor.UI.Binding.UIBindingBuildCheck.OnPreprocessBuild (UnityEditor.Build.Reporting.BuildReport report) [0x00007] in D:\\unityAIEngineeringHarness\\Assets\\_Project\\Scripts\\Editor\\UI\\Binding\\UIBindingProject.cs:123 \n  at SLG.Tests.EditMode.UIBindingStageThreeTests+\u003c\u003ec.\u003cBuildHookRejectsStaleReferencesAndUnmappedCopies\u003eb__15_0 () [0x00000] in D:\\unityAIEngineeringHarness\\Assets\\_Project\\Scripts\\Tests\\EditMode\\UIBindingStageThreeTests.cs:181 \n  at NUnit.Framework.Constraints.ThrowsConstraint+VoidInvocationDescriptor.Invoke () [0x00001] in \u003c10b6135e63434fdba4fc6c109928ab3b\u003e:0 \n  at NUnit.Framework.Constraints.ThrowsConstraint+ExceptionInterceptor.Intercept (System.Object invocation) [0x0000a] in \u003c10b6135e63434fdba4fc6c109928ab3b\u003e:0 \u003e\n",
+                        "SLG.Tests.EditMode.UIBindingStageThreeTests.InvalidSavedConfigurationReportsOnceAndRecoversAfterFix |   Expected: 1\n  But was:  2\n",
+                        "SLG.Tests.EditMode.UIBindingStageThreeTests.SavedPrefabAutomaticallyRepairsAndSettlesWithoutSaveLoop |   Expected: \u003cempty\u003e\n  But was:  \u003c \"Assets/_Project/Scripts/Runtime/Game/Main/UI/MainHUD.cs: 宸叉湁瀛楁 btnMail 琚垹闄ゃ€佹敼鍚嶆垨鏀瑰彉绫诲瀷銆傞渶瑕佷汉宸ヨ縼绉讳笟鍔″紩鐢ㄥ拰搴忓垪鍖栨暟鎹紝宸查樆姝㈣鐩栥€? \u003e\n",
+                        "SLG.Tests.EditMode.UIBindingStageThreeTests.UnsavedManifestDraftIsNotGeneratedUntilExplicitlySaved |   Expected: \u003cempty\u003e\n  But was:  \u003c \"Assets/_Project/Scripts/Runtime/Game/Main/UI/MainHUD.cs: 宸叉湁瀛楁 btnMail 琚垹闄ゃ€佹敼鍚嶆垨鏀瑰彉绫诲瀷銆傞渶瑕佷汉宸ヨ縼绉讳笟鍔″紩鐢ㄥ拰搴忓垪鍖栨暟鎹紝宸查樆姝㈣鐩栥€? \u003e\n",
+                        "Test run failed."
+                    ]
+}

@@ -46,6 +46,15 @@ namespace SLG.Framework.RedPoints
                 return;
             }
 
+            // RefreshUpwards follows Parent until it reaches a root.
+            for (var ancestor = this; ancestor != null; ancestor = ancestor.Parent)
+            {
+                if (ancestor == child)
+                {
+                    return;
+                }
+            }
+
             children.Add(child);
             child.SetParent(this);
         }

@@ -1,0 +1,18 @@
+﻿{
+    "mode":  "PlayMode",
+    "filter":  "",
+    "version":  "2022.3.62f3c1",
+    "editor":  "C:\\Program Files/Unity/Hub/Editor/2022.3.62f3c1/Editor/Unity.exe",
+    "status":  "Passed",
+    "editorExit":  0,
+    "passed":  29,
+    "failed":  0,
+    "skipped":  0,
+    "diagnostics":  [
+                        "[Licensing::Module] LicensingClient has failed validation; ignoring",
+                        "[Licensing::Client] Error: HandshakeResponse reported an error:",
+                        "[Licensing::Module] Error: Failed to handshake to channel: \"LicenseClient-73591\"",
+                        "[Licensing::Module] LicensingClient has failed validation; ignoring",
+                        "[Licensing::Module] Error: Access token is unavailable; failed to update"
+                    ]
+}

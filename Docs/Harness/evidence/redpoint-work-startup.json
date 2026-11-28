@@ -1,0 +1,16 @@
+﻿{
+    "mode":  "EditMode",
+    "filter":  "RedPointTreeTests",
+    "version":  "2022.3.62f3c1",
+    "editor":  "C:\\Program Files/Unity/Hub/Editor/2022.3.62f3c1/Editor/Unity.exe",
+    "status":  "Error",
+    "editorExit":  140063,
+    "passed":  0,
+    "failed":  0,
+    "skipped":  0,
+    "diagnostics":  [
+                        "Sentinel LDK Protection System",
+                        "Editor exited with 140063 before writing test results. Editor log present: False."
+                    ],
+    "editorPid":  46928
+}
