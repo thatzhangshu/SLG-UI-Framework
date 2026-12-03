@@ -8,11 +8,11 @@
 
 处理开发需求时，可以输入：「需求是〈预期行为〉，验收条件是〈玩家操作与可观察结果〉。先定位入口和现有用例，按项目规范实现并验证，提交变更摘要和测试证据供我审查。」涉及业务语义的取舍由负责人决定。
 
-需要 Unity Editor 时，由你在本机终端执行下节对应命令，把打印出的 summary.json 路径发给 Work。Codex 核对本次数据并说明失败发生在哪一步。遇到已有业务测试失败，由你决定是否另开修复任务。
+需要 Unity Editor 时，Work 通过本机命令工具运行下节对应命令，并使用当前环境提供的命令审批。若无法自动启动，由操作者在项目根目录运行同一命令，把本次打印的 summary.json 路径交给 Work。遇到已有业务测试失败，由你决定是否另开修复任务。
 
 ## 迁移到其他 Unity 项目
 
-可复用规则到专项流程的映射方式、CLI 的报告格式和人工审查步骤。接入新工程时，按实际程序集、模块入口和测试更新架构索引与专项流程；核对编辑器版本、安装路径和 Test Framework。迁移 Compile 命令需带上 HarnessCompile.cs 及其 .meta，或将 -executeMethod 改为新工程的编译检查入口。红点独立运行器和 RedPointTreeTests 用例属于本案例。跨工程运行尚待实测。
+可复用规则到专项流程的映射方式、CLI 的报告格式和人工审查步骤。接入新工程时，按实际程序集、模块入口和测试更新架构索引与专项流程，核对编辑器版本、安装路径和 Test Framework。迁移 Compile 命令需带上 HarnessCompile.cs 及其 .meta，或将 -executeMethod 改为新工程的编译检查入口。红点独立运行器和 RedPointTreeTests 用例属于本案例。迁移后用目标工程的入口复验并保存该工程的报告。
 
 ## 复现
 
@@ -25,11 +25,25 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Tools\Verify-Uni
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Tools\Verify-Unity.ps1 -Mode PlayMode
 ```
 
-非默认安装位置可传 -Editor 和 Unity.exe 的绝对路径。每次运行查看打印的 HarnessRuns 子目录。summary.json 给出模式、editorExit、通过/失败数和诊断；editor.log 由编辑器生成，测试 XML 由 Unity Test Framework 生成。外层退出 0 表示该项通过，1 表示失败或未取得证据。Compile 检查脚本编译和 Editor 入口执行，不生成 Player。
+精确指定 `-Mode EditMode -Filter RedPointTreeTests` 时，脚本以 `-executeMethod SLG.Tests.EditMode.RedPointBatch.Run -quit` 启动项目指定的 Editor。入口用 Unity Test Framework API 同步运行完整 fixture，将 NUnit 返回的测试树写入 results.xml，随后由 Editor 自行退出。其他测试过滤条件、全量 EditMode 和 PlayMode 沿用标准 CLI。如需使用标准 CLI 人工复核，或今后 fixture 中加入跨帧用例，请在本机终端的定向命令末尾加 `-StandardTestRunner`。
+
+非默认安装位置可传 -Editor 和 Unity.exe 的绝对路径。只使用命令本次打印的 HarnessRuns 子目录。测试通过需脚本退出 0、summary.json 的 status 为 Passed 且 editorExit 为 0，并核对同目录 results.xml 中的用例全名与通过、失败、跳过数。退出超时时保留已生成的 XML，并单独报告 Editor 退出失败。Compile 检查脚本编译及 editor.log 的 `[Harness] compile-ok` 标记。
+
+2026-11-28，本项目在 Unity 2022.3.62f3c1、Test Framework 1.1.33 上以相同红点命令完成冷编译与热启动复跑。两次均为脚本和 Editor 退出 0，4 项通过、0 项失败、0 项跳过。本机运行目录分别为 `HarnessRuns/20261128-183154-EditMode-a7a7b800` 和 `HarnessRuns/20261128-183248-EditMode-5eb3e897`。
 
 ## 独立复核案例
 
-下节启动诊断与 `evidence/` 下的归档均来自 D 盘历史副本。当前项目的验证结果请查看命令本次输出的路径。
+### 本项目的 PlayMode 启动对照（2026-11-28）
+
+19:56 的 `HarnessRuns/20261128-195617-PlayMode-c2ef2c23` 记录了 Sentinel 弹窗和 Editor 退出码 140063，当时没有 Editor 日志或测试 XML。19:57 在本机命令环境以同一 Editor 版本复跑 `-Mode PlayMode -Filter UIRegressionTests`，标准 Test Runner 执行 26 项，全部通过，Editor 和脚本均返回 0。报告在 `HarnessRuns/20261128-195744-PlayMode-f5077b83`。第一次运行的权限模式未记录。
+
+若当前聊天已在受限环境遇到该错误，可通过受支持的单次命令审批执行下列命令。人工后备也可在工程根目录使用此命令，按其打印的路径核对新报告。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Tools\Verify-Unity.ps1 -Mode PlayMode -Filter UIRegressionTests -TimeoutMinutes 3
+```
+
+下节红点启动诊断与 `evidence/` 下的归档均来自 D 盘历史副本。当前项目的验证结果请查看命令本次输出的路径。
 
 ### Work 与本机终端的启动差异（2026-11-28）
 

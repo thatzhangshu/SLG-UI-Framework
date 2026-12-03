@@ -6,7 +6,7 @@ namespace SLG.Game.Features.Hero.UI
 {
     using UnityEngine;
     using UnityEngine.UI;
-    using System.Collections;
+    using SLG.Framework.UI.Lists;
     using System.Collections.Generic;
     /// <summary>
     /// 武将页面。
@@ -19,17 +19,20 @@ namespace SLG.Game.Features.Hero.UI
         [SerializeField] private Button btnBack;
         [Header("Hero List")]
         [SerializeField] private ScrollRect heroScrollRect;
-        [SerializeField] private Transform heroContentRoot;
-        [SerializeField] private HeroCardItem heroCardItemPrefab;
+        [SerializeField] private HeroRow heroRowPrefab;
+        private readonly List<HeroData> heroDataList = new();
+        private VirtualRowList<HeroRow, int> rows;
+        private System.Action<HeroData> click;
 
-
-        private readonly List<HeroData> heroDataList = new List<HeroData>();
-        private readonly List<HeroCardItem> heroCardItemList = new List<HeroCardItem>();
         protected override void OnCreate()
         {
             BindButtons();
             GenerateMockData();
-            RefreshHeroList();
+            click = OnClickHeroItem;
+            rows = new VirtualRowList<HeroRow, int>(heroScrollRect, heroRowPrefab,
+                heroRowPrefab.Height, 24, 2, () => (heroDataList.Count + HeroRow.Capacity - 1) / HeroRow.Capacity,
+                index => index, index => index, (row, index) => row.Bind(heroDataList, index, click),
+                paddingTop: 12, paddingBottom: 12);
         }
 
 
@@ -52,47 +55,11 @@ namespace SLG.Game.Features.Hero.UI
             heroDataList.Add(new HeroData(1005, 14, 5100));
         }
 
-        /// <summary>
-        /// 刷新武将列表。
-        /// 第一版直接 Instantiate，后续再升级为对象池。
-        /// </summary>
-        private void RefreshHeroList()
+        protected override void OnEnter(object data) => rows.Activate();
+        protected override void OnClosed() => rows.Deactivate();
+        private void LateUpdate()
         {
-            ClearHeroItems();
-
-            foreach (HeroData data in heroDataList)
-            {
-                HeroCardItem item = Instantiate(heroCardItemPrefab, heroContentRoot);
-                item.SetData(data, OnClickHeroItem);
-                heroCardItemList.Add(item);
-            }
-
-            StartCoroutine(ResetScrollToTop());
-        }
-
-        private IEnumerator ResetScrollToTop()
-        {
-            yield return null;
-
-            Canvas.ForceUpdateCanvases();
-
-            if (heroScrollRect != null)
-            {
-                heroScrollRect.verticalNormalizedPosition = 1f;
-            }
-        }
-
-        private void ClearHeroItems()
-        {
-            foreach (HeroCardItem item in heroCardItemList)
-            {
-                if (item != null)
-                {
-                    Destroy(item.gameObject);
-                }
-            }
-
-            heroCardItemList.Clear();
+            if (IsOpen) rows.Tick();
         }
 
         public void BindButtons()
@@ -117,6 +84,7 @@ namespace SLG.Game.Features.Hero.UI
         }
         protected override void OnDispose()
         {
+            rows?.Dispose();
             if (btnBack) btnBack.onClick.RemoveListener(OnClickBack);
         }
     }

@@ -4,7 +4,8 @@ param(
     [string]$Filter,
     [string]$Project,
     [string]$Editor,
-    [ValidateRange(1,120)] [int]$TimeoutMinutes = 15
+    [ValidateRange(1,120)] [int]$TimeoutMinutes = 15,
+    [switch]$StandardTestRunner
 )
 $ErrorActionPreference = 'Stop'
 if (!$PSBoundParameters.ContainsKey('Project')) {
@@ -23,7 +24,12 @@ try {
     if ($Mode -eq 'Compile') {
         if ($Filter) { throw 'Filter requires a test mode.' }
         $arguments += @('-executeMethod','SLG.Editor.HarnessCompile.Check','-quit')
+    } elseif (!$StandardTestRunner -and $Mode -eq 'EditMode' -and $Filter -ceq 'RedPointTreeTests' -and
+              (Test-Path -LiteralPath "$Project/Assets/_Project/Scripts/Tests/EditMode/RedPointBatch.cs")) {
+        $summary.runner = 'SLG.Tests.EditMode.RedPointBatch.Run'
+        $arguments += @('-executeMethod',$summary.runner,'-testResults',$xml,'-quit')
     } else {
+        $summary.runner = 'Unity Test Framework CLI'
         $arguments += @('-runTests','-testPlatform',$Mode,'-testResults',$xml)
         if ($Filter) { $arguments += @('-testFilter',$Filter) }
     }
@@ -31,6 +37,7 @@ try {
     $process = Start-Process -FilePath $Editor -ArgumentList $quoted -PassThru -WindowStyle Hidden
     $summary.editorPid = $process.Id
     $deadline = [DateTime]::UtcNow.AddMinutes($TimeoutMinutes)
+    $timedOut = $false
     while (!$process.WaitForExit(1000)) {
         $process.Refresh()
         $title = $process.MainWindowTitle
@@ -38,9 +45,11 @@ try {
             $summary.diagnostics += $title
         }
         if ([DateTime]::UtcNow -lt $deadline) { continue }
+        $timedOut = $true
+        $summary.diagnostics += 'Editor timed out.'
         $process.Kill()
         $process.WaitForExit()
-        throw 'Editor timed out.'
+        break
     }
     $summary.editorExit = $process.ExitCode
     if (Test-Path $log) {
@@ -59,7 +68,7 @@ try {
         if ($summary.failed -or $run.result -eq 'Failed') { $summary.status='Failed'; throw 'Test run failed.' }
         if ($run.result -ne 'Passed' -or !$summary.passed) { throw 'No passing test run.' }
     }
-    if ($process.ExitCode -ne 0) { throw "Editor exited with $($process.ExitCode)." }
+    if ($timedOut -or $process.ExitCode -ne 0) { throw "Editor exited with $($process.ExitCode)." }
     $summary.status = 'Passed'
 } catch {
     $summary.diagnostics += $_.Exception.Message

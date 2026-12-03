@@ -1119,7 +1119,6 @@ MonoBehaviour:
   blockRaycastsWhenVisible: 1
   interactableWhenVisible: 1
   NeedPlayOpenAnimation: 1
-  mailContentRoot: {fileID: 2152446881846481159}
   mailItemPrefab: {fileID: 7133942224481989093, guid: 8a93cbefc05a0204d962c60bfbbfb1f5,
     type: 3}
   mailScrollRect: {fileID: 579742434798712471}

@@ -54,6 +54,16 @@ namespace SLG.Game.Features.Hero.UI
             RefreshView();
         }
 
+        public void ClearData()
+        {
+            heroData = null;
+            onClickCallback = null;
+            if (txtHeroName) txtHeroName.text = string.Empty;
+            if (txtHeroLevel) txtHeroLevel.text = string.Empty;
+            if (txtHeroCardStar) txtHeroCardStar.text = string.Empty;
+            if (txtHeroCamp) txtHeroCamp.text = string.Empty;
+        }
+
         private void RefreshView()
         {
             if (heroData == null)
@@ -65,6 +75,7 @@ namespace SLG.Game.Features.Hero.UI
 
             if (heroConfig == null)
             {
+                ClearData();
                 return;
             }
 

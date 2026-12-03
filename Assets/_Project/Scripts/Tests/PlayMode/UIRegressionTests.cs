@@ -8,6 +8,8 @@ using SLG.Framework.UI.Configuration;
 using SLG.Framework.UI.Layers;
 using SLG.Framework.UI.Loading;
 using SLG.Game.Configuration.UI;
+using SLG.Game.Features.Hero.Data;
+using SLG.Game.Features.Hero.UI;
 using SLG.Game.Features.Mail.Data;
 using SLG.Game.Features.Mail.Services;
 using SLG.Game.Features.Mail.UI;
@@ -361,6 +363,84 @@ namespace SLG.Tests.PlayMode
             Assert.AreSame(detail,Manager.TopPopup);
             Assert.IsTrue(detail.GetComponent<CanvasGroup>().interactable);
         }
+        [UnityTest]
+        public IEnumerator HeroRowRebindClearsUnusedSlotsAndReplacesEachClick()
+        {
+            var panel = Manager.OpenUI<HeroPanel>(UIKeys.HeroPanel);
+            yield return null;
+            var row = panel.GetComponentInChildren<HeroRow>();
+            var cards = row.GetComponentsInChildren<HeroCardItem>(true);
+            Assert.AreEqual(4, cards.Length);
+            var heroes = new List<HeroData>();
+            for (int i = 0; i < 6; i++) heroes.Add(new HeroData(1001, i + 1, 100));
+            var received = new List<HeroData>();
+            row.Bind(heroes, 0, received.Add);
+            row.OnReleaseToPool();
+            row.Bind(heroes, 1, received.Add);
+            for (int i = 0; i < cards.Length; i++)
+            {
+                Assert.AreEqual(i < 2, cards[i].gameObject.activeSelf);
+                cards[i].GetComponentInChildren<Button>(true).onClick.Invoke();
+            }
+            CollectionAssert.AreEqual(new[] { heroes[4], heroes[5] }, received);
+            row.Bind(heroes, 0, received.Add);
+            Assert.IsTrue(cards[3].gameObject.activeSelf);
+            cards[3].GetComponentInChildren<Button>().onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { heroes[4], heroes[5], heroes[3] }, received);
+        }
+
+        [UnityTest]
+        public IEnumerator HeroScrollingAndReleaseAreIndependentOfMail()
+        {
+            var mail = Manager.OpenUI<MailPanel>(UIKeys.MailPanel);
+            var hero = Manager.OpenUI<HeroPanel>(UIKeys.HeroPanel);
+            hero.NeedPlayOpenAnimation = false;
+            var heroes = (List<HeroData>)typeof(HeroPanel).GetField("heroDataList",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(hero);
+            Manager.CloseUI(hero);
+            while (heroes.Count < 402) heroes.Add(new HeroData(1001, heroes.Count, 100));
+            Assert.AreSame(hero, Manager.OpenUI<HeroPanel>(UIKeys.HeroPanel));
+            yield return null;
+            yield return null;
+            var scroll = hero.GetComponentInChildren<ScrollRect>();
+            var mailScroll = mail.GetComponentInChildren<ScrollRect>();
+            var mailPosition = mailScroll.content.anchoredPosition;
+            int mailBindings = mail.BindCount;
+            var initialRows = hero.GetComponentsInChildren<HeroRow>();
+            Assert.Less(initialRows.Length, 101);
+            scroll.verticalNormalizedPosition = 0;
+            scroll.onValueChanged.Invoke(Vector2.zero);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(mailPosition, mailScroll.content.anchoredPosition);
+            Assert.AreEqual(mailBindings, mail.BindCount);
+            var finalRows = hero.GetComponentsInChildren<HeroRow>();
+            HeroRow last = null;
+            foreach (var row in finalRows)
+                if (!last || row.transform.localPosition.y < last.transform.localPosition.y) last = row;
+            Assert.IsNotNull(last);
+            Assert.IsTrue(Array.Exists(finalRows, row => Array.IndexOf(initialRows, row) >= 0),
+                "Scrolling to the tail should reuse rows that left the viewport.");
+            Assert.AreEqual(2, last.GetComponentsInChildren<HeroCardItem>().Length);
+            var cards = hero.GetComponentsInChildren<HeroCardItem>(true);
+            var mailItems = mail.GetComponentsInChildren<MailItem>(true);
+            Manager.ReleaseUI(mail);
+            yield return null;
+            foreach (var item in mailItems) Assert.IsTrue(item == null);
+            Assert.AreEqual(0, MailDataManager.ListenerCount);
+            last.GetComponentsInChildren<HeroCardItem>()[1].GetComponentInChildren<Button>().onClick.Invoke();
+            var detail = UnityEngine.Object.FindObjectOfType<HeroDetailPanel>();
+            Assert.IsNotNull(detail);
+            var selected = typeof(HeroDetailPanel).GetField("currentHeroData",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(detail);
+            Assert.AreSame(heroes[401], selected);
+            Manager.CloseUI(hero);
+            Assert.AreEqual(0, hero.GetComponentsInChildren<HeroCardItem>().Length);
+            Manager.ReleaseUI(hero);
+            yield return null;
+            foreach (var card in cards) Assert.IsTrue(card == null);
+        }
+
         [UnityTest]
         public IEnumerator VirtualListIsBoundedAndSingleReadIsIncremental()
         {

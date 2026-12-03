@@ -1,7 +1,7 @@
 using SLG.Framework.UI.Base;
 using SLG.Framework.UI.Core;
 using SLG.Framework.UI.Loading;
-using SLG.Framework.UI.Pooling;
+using SLG.Framework.UI.Lists;
 using SLG.Game.Configuration.UI;
 using SLG.Game.Features.Mail.Data;
 using SLG.Game.Features.Mail.Services;
@@ -10,7 +10,6 @@ using SLG.Game.Shared.UI;
 namespace SLG.Game.Features.Mail.UI
 {
     using System;
-    using System.Collections.Generic;
     using TMPro;
     using Unity.Profiling;
     using UnityEngine;
@@ -20,7 +19,6 @@ namespace SLG.Game.Features.Mail.UI
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "", sourceAssembly: "SLG.Runtime", sourceClassName: "MailPanel")]
     public class MailPanel : UIPanelBase
     {
-        [SerializeField] private RectTransform mailContentRoot;
         [SerializeField] private MailItem mailItemPrefab;
         [SerializeField] private ScrollRect mailScrollRect;
         [SerializeField] private Button btnBack;
@@ -30,29 +28,25 @@ namespace SLG.Game.Features.Mail.UI
         [SerializeField, Min(0)] private float rowSpacing = 8;
         [SerializeField, Min(0)] private int bufferRows = 2;
         [SerializeField] private bool virtualized = true;
-        private UIItemPool<MailItem> pool;
+        private VirtualRowList<MailItem, int> rows;
         private System.Threading.CancellationTokenSource openLifetime;
-        private readonly Dictionary<int, MailItem> visible = new();
-        private readonly List<int> releaseIndices = new();
-        private readonly HashSet<int> dirtyIds = new();
-        private bool subscribed, dirty, structural, resetPosition;
-        private int anchorId, anchorIndex;
+        private bool subscribed, summaryDirty;
         private int displayedCount = -1, displayedUnread = -1;
-        private float anchorOffset, viewportHeight;
         private Action<MailData> click;
         private static readonly ProfilerMarker refreshMarker = new("SLG.Mail.Refresh");
-        public int ActiveItemCount => pool?.ActiveCount ?? 0;
-        public int PooledItemCount => pool?.TotalCount ?? 0;
-        public int BindCount { get; private set; }
+        public int ActiveItemCount => rows?.ActiveCount ?? 0;
+        public int PooledItemCount => rows?.TotalCount ?? 0;
+        public int BindCount => rows?.BindCount ?? 0;
         public bool Virtualized => virtualized;
-        private float Stride => rowHeight + rowSpacing;
 
         protected override void OnCreate()
         {
             click = OnClickMail;
             if (btnBack) btnBack.onClick.AddListener(Back);
             if (!mailScrollRect) mailScrollRect = GetComponentInChildren<ScrollRect>(true);
-            pool = new UIItemPool<MailItem>(mailItemPrefab, mailContentRoot, 64);
+            rows = new VirtualRowList<MailItem, int>(mailScrollRect, mailItemPrefab, rowHeight, rowSpacing,
+                bufferRows, () => MailDataManager.Count, i => MailDataManager.GetAt(i).MailId,
+                MailDataManager.IndexOf, (item, i) => item.SetData(MailDataManager.GetAt(i), click), virtualized);
         }
         protected override void OnEnter(object data)
         {
@@ -61,22 +55,23 @@ namespace SLG.Game.Features.Mail.UI
             if (!subscribed)
             {
                 MailDataManager.Changed += Changed;
-                mailScrollRect.onValueChanged.AddListener(Scrolled);
                 subscribed = true;
             }
-            structural = dirty = true;
-            Refresh();
+            rows.Activate();
+            RefreshSummary();
         }
         protected override void OnClosed()
         {
-            Unsubscribe(); ReleaseVisible();
+            Unsubscribe();
+            rows.Deactivate();
         }
         protected override void OnClosing() { openLifetime?.Cancel(); }
         protected override void OnDispose()
         {
             Unsubscribe();
             if (btnBack) btnBack.onClick.RemoveListener(Back);
-            pool?.Clear(); pool = null; visible.Clear();
+            rows?.Dispose();
+            rows = null;
         }
         private void Unsubscribe()
         {
@@ -85,99 +80,43 @@ namespace SLG.Game.Features.Mail.UI
             openLifetime?.Dispose();
             openLifetime = null;
             MailDataManager.Changed -= Changed;
-            if (mailScrollRect) mailScrollRect.onValueChanged.RemoveListener(Scrolled);
             subscribed = false;
         }
         private void Back() => UIManager.Instance.Back();
         private void Changed(MailChange change)
         {
-            dirty = true;
-            if (change.Kind == MailChangeKind.Update) dirtyIds.Add(change.Id);
-            else
-            {
-                structural = true;
-                if (change.Kind == MailChangeKind.Reset) resetPosition = true;
-            }
+            summaryDirty = true;
+            if (change.Kind == MailChangeKind.Update) rows.RefreshRow(change.Id);
+            else rows.RefreshStructure(change.Kind == MailChangeKind.Reset);
         }
-        private void Scrolled(Vector2 _) { dirty = true; }
+
         private void LateUpdate()
         {
-            if (!IsOpen || !mailScrollRect || !mailScrollRect.viewport) return;
-            float height = mailScrollRect.viewport.rect.height;
-            if (!Mathf.Approximately(height, viewportHeight)) { viewportHeight = height; structural = dirty = true; }
-            if (dirty) Refresh();
-        }
-        private void ReleaseVisible() { pool?.ReleaseAll(); visible.Clear(); dirtyIds.Clear(); }
-        public void SetVirtualized(bool enabled)
-        {
-            if (virtualized == enabled) return;
-            virtualized = enabled;
-            ReleaseVisible();
-            pool?.Trim(0);
-            structural = dirty = true;
-        }
-        private void Refresh()
-        {
-            if (pool == null || !mailContentRoot || !mailScrollRect || !mailScrollRect.viewport) return;
+            if (!IsOpen) return;
             using (refreshMarker.Auto())
             {
-                float height = Mathf.Max(1, mailScrollRect.viewport.rect.height);
-                int count = MailDataManager.Count;
-                float contentHeight = Mathf.Max(height, count * Stride - rowSpacing);
-                if (structural)
-                {
-                    float y = mailContentRoot.anchoredPosition.y;
-                    if (resetPosition) y = 0;
-                    else if (anchorId != 0)
-                    {
-                        int newIndex = MailDataManager.IndexOf(anchorId);
-                        y = (newIndex < 0 ? Mathf.Min(anchorIndex, Mathf.Max(0, count - 1)) : newIndex) * Stride + anchorOffset;
-                    }
-                    mailContentRoot.sizeDelta = new Vector2(0, contentHeight);
-                    mailContentRoot.anchoredPosition = new Vector2(0, Mathf.Clamp(y, 0, contentHeight - height));
-                }
-                float scroll = Mathf.Clamp(mailContentRoot.anchoredPosition.y, 0, contentHeight - height);
-                int first = virtualized ? Mathf.Max(0, Mathf.FloorToInt(scroll / Stride) - bufferRows) : 0;
-                int last = virtualized ? Mathf.Min(count, Mathf.CeilToInt((scroll + height) / Stride) + bufferRows) : count;
-                releaseIndices.Clear();
-                foreach (var pair in visible)
-                    if (pair.Key < first || pair.Key >= last) releaseIndices.Add(pair.Key);
-                foreach (int index in releaseIndices) { pool.Release(visible[index]); visible.Remove(index); }
-                for (int i = first; i < last; i++)
-                {
-                    MailData data = MailDataManager.GetAt(i);
-                    bool acquired = !visible.TryGetValue(i, out var item);
-                    if (acquired)
-                    {
-                        item = pool.Get();
-                        visible.Add(i, item);
-                        var rect = (RectTransform)item.transform;
-                        rect.anchorMin = new Vector2(0, 1); rect.anchorMax = new Vector2(1, 1);
-                        rect.pivot = new Vector2(.5f, 1);
-                        rect.sizeDelta = new Vector2(0, rowHeight);
-                        rect.anchoredPosition = new Vector2(0, -i * Stride);
-                    }
-                    if (acquired || structural || dirtyIds.Contains(data.MailId))
-                    { item.SetData(data, click); BindCount++; }
-                }
-                if (count > 0)
-                {
-                    anchorIndex = Mathf.Min(count - 1, Mathf.FloorToInt(scroll / Stride));
-                    anchorId = MailDataManager.GetAt(anchorIndex).MailId;
-                    anchorOffset = scroll - anchorIndex * Stride;
-                }
-                else anchorId = 0;
-                int unread = MailDataManager.GetUnreadCount();
-                if (txtSummary && (displayedCount != count || displayedUnread != unread))
-                {
-                    txtSummary.text = $"共 {count} 封 · 未读 {unread}";
-                    displayedCount = count; displayedUnread = unread;
-                }
-                if (emptyState) emptyState.SetActive(count == 0);
-                pool.Trim(virtualized ? Mathf.Max(4, last - first) : 64);
-                structural = dirty = resetPosition = false;
-                dirtyIds.Clear();
+                rows.Tick();
+                if (summaryDirty) RefreshSummary();
             }
+        }
+
+        public void SetVirtualized(bool enabled)
+        {
+            virtualized = enabled;
+            rows?.SetVirtualized(enabled);
+        }
+
+        private void RefreshSummary()
+        {
+            int count = MailDataManager.Count;
+            int unread = MailDataManager.GetUnreadCount();
+            if (txtSummary && (displayedCount != count || displayedUnread != unread))
+            {
+                txtSummary.text = $"共 {count} 封 · 未读 {unread}";
+                displayedCount = count; displayedUnread = unread;
+            }
+            if (emptyState) emptyState.SetActive(count == 0);
+            summaryDirty = false;
         }
         private async void OnClickMail(MailData mail)
         {
